@@ -141,3 +141,8 @@ ShadeSync fetches upstream shaders directly from their official GitHub repositor
 ## License
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+
+## Disclaimer
+
+> **AI-Generated Code Notice:** This project—including its Rust backend, `egui` / `eframe` desktop user interface, CLI implementation, build script, vector SVG icon, and documentation—was created with the assistance of Artificial Intelligence. While tested for functionality and safety, users should review the source code before running it in critical environments. This is an independent community tool and is not affiliated with, endorsed by, or maintained by **crosire** or the official ReShade project.
+
