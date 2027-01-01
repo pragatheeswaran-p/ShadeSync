@@ -6,16 +6,12 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="screenshots/1.png" alt="ShadeSync Screenshot 1" /></td>
-    <td width="50%"><img src="screenshots/2.png" alt="ShadeSync Screenshot 2" /></td>
+    <td width="50%"><img src="screenshots/ShadeSync_01.png" alt="ShadeSync Screenshot 1" /></td>
+    <td width="50%"><img src="screenshots/ShadeSync_02.png" alt="ShadeSync Screenshot 2" /></td>
   </tr>
   <tr>
-    <td width="50%"><img src="screenshots/3.png" alt="ShadeSync Screenshot 3" /></td>
-    <td width="50%"><img src="screenshots/4.png" alt="ShadeSync Screenshot 4" /></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="screenshots/5.png" alt="ShadeSync Screenshot 5" /></td>
-    <td width="50%"><img src="screenshots/6.png" alt="ShadeSync Screenshot 6" /></td>
+    <td width="50%"><img src="screenshots/ShadeSync_03.png" alt="ShadeSync Screenshot 3" /></td>
+    <td width="50%"><img src="screenshots/ShadeSync_04.png" alt="ShadeSync Screenshot 4" /></td>
   </tr>
 </table>
 
