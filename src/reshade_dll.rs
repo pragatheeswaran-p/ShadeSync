@@ -491,3 +491,96 @@ pub fn install_reshade_dll_for_exe<F: Fn(&str)>(
 
     Ok((dest_dll, override_cmd, missing_dlls))
 }
+
+fn is_reshade_dll(path: &Path) -> bool {
+    let Ok(bytes) = fs::read(path) else { return false };
+    let upper = String::from_utf8_lossy(&bytes).to_ascii_uppercase();
+    upper.contains("RESHADE") || upper.contains("CROSIRE")
+}
+
+pub fn remove_reshade_from_target<F: Fn(&str)>(selected_path: &Path, log: &F) -> Result<usize, String> {
+    if !selected_path.exists() {
+        return Err(format!("Selected path does not exist: {}", selected_path.display()));
+    }
+
+    let (_, target_dir) = resolve_game_binary_and_dir(selected_path);
+    let mut removed_count = 0usize;
+
+    for dll_name in ["dxgi.dll", "d3d9.dll", "d3d8.dll", "opengl32.dll", "ReShade64.dll", "ReShade32.dll"] {
+        let p = target_dir.join(dll_name);
+        if p.is_file() {
+            if is_reshade_dll(&p) {
+                fs::remove_file(&p).map_err(|e| format!("Failed to remove {dll_name}: {e}"))?;
+                log(&format!("[REMOVED] {}", p.display()));
+                removed_count += 1;
+            } else {
+                log(&format!("[SKIPPED] {} (not a ReShade DLL)", p.display()));
+            }
+        }
+    }
+
+    for extra in ["d3dcompiler_47.dll", "ReShade.ini", "ReShade.log"] {
+        let p = target_dir.join(extra);
+        if p.is_file() {
+            fs::remove_file(&p).map_err(|e| format!("Failed to remove {extra}: {e}"))?;
+            log(&format!("[REMOVED] {}", p.display()));
+            removed_count += 1;
+        }
+    }
+
+    let shaders_dir = target_dir.join("reshade-shaders");
+    if shaders_dir.is_dir() {
+        fs::remove_dir_all(&shaders_dir)
+            .map_err(|e| format!("Failed to remove reshade-shaders/: {e}"))?;
+        log(&format!("[REMOVED DIR] {}", shaders_dir.display()));
+        removed_count += 1;
+    }
+
+    if let Ok(entries) = fs::read_dir(&target_dir) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_file() {
+                let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+                if name.ends_with("_shadesync.log") || name.ends_with("_migrated.ini") {
+                    if fs::remove_file(&p).is_ok() {
+                        log(&format!("[REMOVED] {}", p.display()));
+                        removed_count += 1;
+                    }
+                }
+            }
+        }
+    }
+
+    if removed_count == 0 {
+        log("Nothing to remove: no ReShade or ShadeSync files found in target directory.");
+    } else {
+        log(&format!(
+            "\nDone! Removed {removed_count} ReShade/ShadeSync item(s) (original .ini presets preserved)."
+        ));
+    }
+
+    Ok(removed_count)
+}
+
+pub fn has_reshade_files(selected_path: &Path) -> bool {
+    if !selected_path.exists() {
+        return false;
+    }
+    let (_, target_dir) = resolve_game_binary_and_dir(selected_path);
+    if target_dir.join("reshade-shaders").is_dir() {
+        return true;
+    }
+    for extra in ["d3dcompiler_47.dll", "ReShade.ini", "ReShade.log"] {
+        if target_dir.join(extra).is_file() {
+            return true;
+        }
+    }
+    for dll_name in ["dxgi.dll", "d3d9.dll", "d3d8.dll", "opengl32.dll", "ReShade64.dll", "ReShade32.dll"] {
+        let p = target_dir.join(dll_name);
+        if p.is_file() && is_reshade_dll(&p) {
+            return true;
+        }
+    }
+    false
+}
+

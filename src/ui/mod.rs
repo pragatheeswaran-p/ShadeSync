@@ -6,7 +6,7 @@ use crate::config::{load_settings, Settings};
 use crate::downloader::sync_target;
 use crate::installer::{is_app_installed, ICON_SVG};
 use crate::parser::parse_preset_ini;
-use crate::reshade_dll::analyze_game_exe;
+use crate::reshade_dll::{analyze_game_exe, has_reshade_files, remove_reshade_from_target};
 use eframe::egui::{self, Color32, Margin, RichText, Rounding, Sense, Stroke, Vec2, ViewportCommand};
 use fetcher_tab::{render_fetcher_tab, FetcherAction, FetcherViewState};
 use settings_tab::{render_settings_tab, SettingsViewState};
@@ -103,32 +103,32 @@ impl eframe::App for SplashApp {
         let screen = ctx.screen_rect().shrink(1.0);
 
         egui::CentralPanel::default()
-            .frame(egui::Frame::none().fill(Color32::TRANSPARENT).inner_margin(Margin::same(18.0)))
-            .show(ctx, |ui| {
-                ui.painter().rect(
-                    screen,
-                    Rounding::same(14.0),
-                    pal.surface,
-                    Stroke::new(1.0_f32, pal.border),
+        .frame(egui::Frame::none().fill(Color32::TRANSPARENT).inner_margin(Margin::same(18.0)))
+        .show(ctx, |ui| {
+            ui.painter().rect(
+                screen,
+                Rounding::same(14.0),
+                              pal.surface,
+                              Stroke::new(1.0_f32, pal.border),
+            );
+            ui.vertical_centered(|ui| {
+                ui.add_space(10.0);
+                ui.image((self.icon_texture.id(), Vec2::splat(92.0)));
+                ui.add_space(10.0);
+                ui.label(
+                    RichText::new("ShadeSync")
+                    .size(18.0)
+                    .family(theme::bold_family())
+                    .color(pal.text),
                 );
-                ui.vertical_centered(|ui| {
-                    ui.add_space(10.0);
-                    ui.image((self.icon_texture.id(), Vec2::splat(92.0)));
-                    ui.add_space(10.0);
-                    ui.label(
-                        RichText::new("ShadeSync")
-                            .size(18.0)
-                            .family(theme::bold_family())
-                            .color(pal.text),
-                    );
-                    ui.add_space(2.0);
-                    ui.label(
-                        RichText::new("Initializing ReShade & shader resolver...")
-                            .size(12.5)
-                            .color(pal.muted),
-                    );
-                });
+                ui.add_space(2.0);
+                ui.label(
+                    RichText::new("Initializing ReShade & shader resolver...")
+                    .size(12.5)
+                    .color(pal.muted),
+                );
             });
+        });
     }
 }
 
@@ -138,7 +138,7 @@ enum Tab {
     Settings,
 }
 
-type AnalysisResult = (PathBuf, Vec<String>, String, Option<String>, String);
+type AnalysisResult = (PathBuf, Vec<String>, String, Option<String>, String, bool);
 
 pub struct ShadeSyncApp {
     tab: Tab,
@@ -147,7 +147,7 @@ pub struct ShadeSyncApp {
     settings_view: SettingsViewState,
     status_text: String,
     analysis_done: Arc<Mutex<Option<AnalysisResult>>>,
-    progress_done: Arc<Mutex<Option<(String, Option<PathBuf>)>>>,
+    progress_done: Arc<Mutex<Option<(String, Option<PathBuf>, bool)>>>,
     icon_texture: egui::TextureHandle,
 }
 
@@ -159,10 +159,10 @@ impl ShadeSyncApp {
         let icon_texture = load_best_icon_texture(&cc.egui_ctx, ICON_SVG, 96);
 
         let default_out = std::env::current_dir()
-            .unwrap_or_default()
-            .join("reshade-shaders")
-            .to_string_lossy()
-            .into();
+        .unwrap_or_default()
+        .join("reshade-shaders")
+        .to_string_lossy()
+        .into();
 
         Self {
             tab: Tab::Sync,
@@ -174,12 +174,16 @@ impl ShadeSyncApp {
                 detected_badges: Vec::new(),
                 detected_override: None,
                 last_report_path: None,
+                last_action_time: None,
+                last_action_is_remove: false,
+                can_remove_reshade: false,
+                last_target_edit: None,
                 install_reshade_dll: true,
                 update_existing: false,
                 force_refresh: false,
-                is_analyzing: false,
-                is_running: false,
-                logs: Arc::new(Mutex::new(Vec::new())),
+                    is_analyzing: false,
+                    is_running: false,
+                    logs: Arc::new(Mutex::new(Vec::new())),
             },
             settings_view: SettingsViewState {
                 repo_input: String::new(),
@@ -200,14 +204,16 @@ impl ShadeSyncApp {
             return;
         }
         self.fetcher.target_path = path.to_string_lossy().into();
+        self.fetcher.last_target_edit = None;
         let is_exe = path
-            .extension()
-            .map(|e| e.eq_ignore_ascii_case("exe"))
-            .unwrap_or(false);
+        .extension()
+        .map(|e| e.eq_ignore_ascii_case("exe"))
+        .unwrap_or(false);
 
         if is_exe {
             let fname = path.file_name().unwrap_or_default().to_string_lossy().to_string();
             self.fetcher.is_analyzing = true;
+            self.fetcher.can_remove_reshade = false;
             self.fetcher.detected_badges.clear();
             self.fetcher.detected_override = None;
             self.fetcher.summary_text = format!("Analyzing {fname}...");
@@ -222,21 +228,23 @@ impl ShadeSyncApp {
                         let ov = Some(info.api.wine_dll_override().to_string());
                         let badges = vec![
                             info.arch.label().to_string(),
-                            info.api.display_name().to_string(),
-                            format!("{dll_name} + d3dcompiler_47.dll"),
+                          info.api.display_name().to_string(),
+                          format!("{dll_name} + d3dcompiler_47.dll"),
                         ];
                         let summary = format!("{} preset .ini file(s) found", info.ini_files.len());
                         let status = format!("Loaded {fname} — ready to install {dll_name} & sync presets.");
-                        (out_dir, badges, summary, ov, status)
+                        let has_files = has_reshade_files(&path);
+                        (out_dir, badges, summary, ov, status, has_files)
                     }
                     Err(e) => (
                         path.parent()
-                            .unwrap_or_else(|| std::path::Path::new("."))
-                            .join("reshade-shaders"),
-                        Vec::new(),
-                        e,
-                        None,
-                        "Failed to analyze game executable.".into(),
+                        .unwrap_or_else(|| std::path::Path::new("."))
+                        .join("reshade-shaders"),
+                               Vec::new(),
+                               e,
+                               None,
+                               "Failed to analyze game executable.".into(),
+                               false,
                     ),
                 };
                 *done_slot.lock().unwrap() = Some(res);
@@ -245,6 +253,7 @@ impl ShadeSyncApp {
         } else {
             self.fetcher.detected_badges.clear();
             self.fetcher.detected_override = None;
+            self.fetcher.can_remove_reshade = has_reshade_files(&path);
             if let Some(parent) = path.parent() {
                 self.fetcher.output_dir = parent.join("reshade-shaders").to_string_lossy().into();
             }
@@ -261,11 +270,11 @@ impl ShadeSyncApp {
                         String::new()
                     };
                     self.fetcher.summary_text =
-                        format!("Detected {} required asset(s): {}{}", needed.len(), preview, extra);
+                    format!("Detected {} required asset(s): {}{}", needed.len(), preview, extra);
                 }
                 Ok(_) => {
                     self.fetcher.summary_text =
-                        "Warning: No active shaders found in the 'Techniques' line of this INI.".into();
+                    "Warning: No active shaders found in the 'Techniques' line of this INI.".into();
                 }
                 Err(e) => self.fetcher.summary_text = e,
             }
@@ -283,6 +292,8 @@ impl ShadeSyncApp {
             return;
         }
         self.fetcher.is_running = true;
+        self.fetcher.last_action_time = None;
+        self.fetcher.last_action_is_remove = false;
         self.status_text = "Resolving dependencies, installing ReShade Add-on DLL & syncing shaders...".into();
         let logs = Arc::clone(&self.fetcher.logs);
         let done = Arc::clone(&self.progress_done);
@@ -301,14 +312,62 @@ impl ShadeSyncApp {
                 ctx.request_repaint();
             };
             let res = match sync_target(&target, &out, refresh, "", update, install_dll, &log_fn) {
-                Ok(log_path) => (
-                    "Completed — shaders, textures, DLL & report log are ready.".into(),
-                    Some(log_path),
-                ),
+                Ok(log_path) => {
+                    let has_files = has_reshade_files(&target);
+                    (
+                        "Completed — shaders, textures, DLL & report log are ready.".into(),
+                     Some(log_path),
+                     has_files,
+                    )
+                }
                 Err(e) => {
                     log_fn(&format!("[ERROR] {e}"));
-                    ("Failed with errors.".into(), None)
+                    ("Failed with errors.".into(), None, has_reshade_files(&target))
                 }
+            };
+            *done.lock().unwrap() = Some(res);
+            ctx.request_repaint();
+        });
+    }
+
+    fn start_remove(&mut self, ctx: egui::Context) {
+        if self.fetcher.is_running || self.fetcher.is_analyzing {
+            return;
+        }
+        let target = PathBuf::from(self.fetcher.target_path.trim());
+        if !target.exists() {
+            self.status_text = "Please select a valid game .exe or directory first.".into();
+            return;
+        }
+        self.fetcher.is_running = true;
+        self.fetcher.last_report_path = None;
+        self.fetcher.last_action_time = None;
+        self.fetcher.last_action_is_remove = true;
+        self.status_text = "Removing ReShade DLLs, ReShade.ini & synced shaders...".into();
+        let logs = Arc::clone(&self.fetcher.logs);
+        let done = Arc::clone(&self.progress_done);
+
+        logs.lock().unwrap().push(format!(
+            "=== Removing ReShade: {} ===",
+            target.file_name().unwrap_or_default().to_string_lossy()
+        ));
+
+        thread::spawn(move || {
+            let log_fn = |line: &str| {
+                logs.lock().unwrap().push(line.to_string());
+                ctx.request_repaint();
+            };
+            let res = match remove_reshade_from_target(&target, &log_fn) {
+                Ok(count) if count > 0 => (
+                    format!("Removed {count} ReShade/ShadeSync item(s) (original .ini presets preserved)."),
+                        None,
+                        has_reshade_files(&target),
+                ),
+                Ok(_) => ("No ReShade files found to remove.".into(), None, false),
+                      Err(e) => {
+                          log_fn(&format!("[ERROR] {e}"));
+                          ("Failed to remove ReShade files.".into(), None, has_reshade_files(&target))
+                      }
             };
             *done.lock().unwrap() = Some(res);
             ctx.request_repaint();
@@ -325,21 +384,22 @@ impl eframe::App for ShadeSyncApp {
         let pal = Palette::from_dark(ctx.style().visuals.dark_mode);
         let is_maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
 
-        if let Some((out_dir, badges, summary, ov, status)) = self.analysis_done.lock().unwrap().take() {
+        if let Some((out_dir, badges, summary, ov, status, has_files)) = self.analysis_done.lock().unwrap().take() {
             self.fetcher.is_analyzing = false;
             self.fetcher.output_dir = out_dir.to_string_lossy().into();
             self.fetcher.detected_badges = badges;
             self.fetcher.summary_text = summary;
             self.fetcher.detected_override = ov;
+            self.fetcher.can_remove_reshade = has_files;
             self.status_text = status;
         }
 
-        if let Some((msg, report_p)) = self.progress_done.lock().unwrap().take() {
+        if let Some((msg, report_p, has_files)) = self.progress_done.lock().unwrap().take() {
             self.fetcher.is_running = false;
             self.fetcher.force_refresh = false;
-            if report_p.is_some() {
-                self.fetcher.last_report_path = report_p;
-            }
+            self.fetcher.last_report_path = report_p;
+            self.fetcher.last_action_time = Some(ctx.input(|i| i.time));
+            self.fetcher.can_remove_reshade = has_files;
             self.status_text = msg;
         }
 
@@ -347,9 +407,9 @@ impl eframe::App for ShadeSyncApp {
             for f in ctx.input(|i| i.raw.dropped_files.clone()) {
                 if let Some(p) = f.path {
                     let is_valid = p
-                        .extension()
-                        .map(|e| e.eq_ignore_ascii_case("exe") || e.eq_ignore_ascii_case("ini"))
-                        .unwrap_or(false);
+                    .extension()
+                    .map(|e| e.eq_ignore_ascii_case("exe") || e.eq_ignore_ascii_case("ini"))
+                    .unwrap_or(false);
                     if is_valid {
                         self.load_target(p, ctx.clone());
                     }
@@ -365,121 +425,122 @@ impl eframe::App for ShadeSyncApp {
         };
 
         egui::CentralPanel::default()
-            .frame(egui::Frame::none().fill(Color32::TRANSPARENT).inner_margin(Margin {
-                left: 20.0,
-                right: 20.0,
-                top: 16.0,
-                bottom: 12.0,
-            }))
-            .show(ctx, |ui| {
-                ui.painter().rect(
-                    screen,
-                    win_rounding,
-                    pal.bg,
-                    if is_maximized { Stroke::NONE } else { Stroke::new(1.0_f32, pal.border) },
+        .frame(egui::Frame::none().fill(Color32::TRANSPARENT).inner_margin(Margin {
+            left: 20.0,
+            right: 20.0,
+            top: 16.0,
+            bottom: 12.0,
+        }))
+        .show(ctx, |ui| {
+            ui.painter().rect(
+                screen,
+                win_rounding,
+                pal.bg,
+                if is_maximized { Stroke::NONE } else { Stroke::new(1.0_f32, pal.border) },
+            );
+            ui.spacing_mut().item_spacing = Vec2::new(14.0, 14.0);
+
+            let header_resp = ui.horizontal(|ui| {
+                ui.add_sized(
+                    Vec2::splat(44.0),
+                             egui::Image::new((self.icon_texture.id(), Vec2::splat(44.0))),
                 );
-                ui.spacing_mut().item_spacing = Vec2::new(14.0, 14.0);
-
-                let header_resp = ui.horizontal(|ui| {
-                    ui.add_sized(
-                        Vec2::splat(44.0),
-                        egui::Image::new((self.icon_texture.id(), Vec2::splat(44.0))),
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.label(RichText::new("ShadeSync").size(19.5).family(theme::bold_family()));
+                    ui.label(
+                        RichText::new("ReShade & shader sync tool for Linux")
+                        .color(pal.muted)
+                        .size(12.0),
                     );
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 2.0;
-                        ui.label(RichText::new("ShadeSync").size(19.5).family(theme::bold_family()));
-                        ui.label(
-                            RichText::new("ReShade & shader sync tool for Linux")
-                                .color(pal.muted)
-                                .size(12.0),
-                        );
-                    });
-
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.spacing_mut().item_spacing.x = 4.0;
-                        if draw_window_button(ui, &pal, WinBtnKind::Close, is_maximized) {
-                            ctx.send_viewport_cmd(ViewportCommand::Close);
-                        }
-                        if draw_window_button(ui, &pal, WinBtnKind::Maximize, is_maximized) {
-                            ctx.send_viewport_cmd(ViewportCommand::Maximized(!is_maximized));
-                        }
-                        if draw_window_button(ui, &pal, WinBtnKind::Minimize, is_maximized) {
-                            ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
-                        }
-
-                        ui.add_space(8.0);
-
-                        egui::Frame::none()
-                            .fill(pal.surface)
-                            .stroke(Stroke::new(1.0_f32, pal.border))
-                            .rounding(Rounding::same(8.0))
-                            .inner_margin(Margin::same(3.0))
-                            .show(ui, |ui| {
-                                ui.spacing_mut().item_spacing.x = 3.0;
-                                for (t, label, tab_col) in vec![
-                                    (Tab::Settings, "Settings", pal.tab_settings),
-                                    (Tab::Sync, "Sync", pal.tab_sync),
-                                ] {
-                                    let active = self.tab == t;
-                                    let btn = egui::Button::new(
-                                        RichText::new(label)
-                                            .color(if active { Color32::WHITE } else { pal.muted })
-                                            .family(theme::bold_family()),
-                                    )
-                                    .fill(if active { tab_col } else { Color32::TRANSPARENT })
-                                    .stroke(Stroke::NONE)
-                                    .rounding(Rounding::same(6.0));
-                                    if ui.add_sized(Vec2::new(84.0, 28.0), btn).clicked() {
-                                        self.tab = t;
-                                        self.settings_view.installed = is_app_installed();
-                                    }
-                                }
-                            });
-                    });
                 });
 
-                let drag_rect = header_resp.response.rect.shrink2(Vec2::new(280.0, 0.0));
-                if drag_rect.width() > 20.0 {
-                    let drag_sense = ui.interact(drag_rect, ui.id().with("csd_drag"), Sense::drag());
-                    if drag_sense.drag_started() {
-                        ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    if draw_window_button(ui, &pal, WinBtnKind::Close, is_maximized) {
+                        ctx.send_viewport_cmd(ViewportCommand::Close);
                     }
-                    if drag_sense.double_clicked() {
+                    if draw_window_button(ui, &pal, WinBtnKind::Maximize, is_maximized) {
                         ctx.send_viewport_cmd(ViewportCommand::Maximized(!is_maximized));
                     }
-                }
+                    if draw_window_button(ui, &pal, WinBtnKind::Minimize, is_maximized) {
+                        ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
+                    }
 
-                match self.tab {
-                    Tab::Sync => match render_fetcher_tab(
-                        ui,
-                        ctx,
-                        &pal,
-                        &mut self.fetcher,
-                        self.settings.repos.len(),
-                    ) {
-                        FetcherAction::LoadTarget(p) => self.load_target(p, ctx.clone()),
-                        FetcherAction::StartSync => self.start_sync(ctx.clone()),
-                        FetcherAction::None => {}
-                    },
-                    Tab::Settings => render_settings_tab(
-                        ui,
-                        ctx,
-                        &pal,
-                        &mut self.settings,
-                        &mut self.settings_view,
-                        &mut self.status_text,
-                    ),
-                }
+                    ui.add_space(8.0);
 
-                let status_rect = egui::Rect::from_min_max(
-                    egui::Pos2::new(screen.left() + 20.0, screen.bottom() - 28.0),
-                    egui::Pos2::new(screen.right() - 20.0, screen.bottom() - 10.0),
-                );
-                ui.put(
-                    status_rect,
-                    egui::Label::new(RichText::new(&self.status_text).size(12.5).color(pal.muted))
-                        .truncate(),
-                );
+                    egui::Frame::none()
+                    .fill(pal.surface)
+                    .stroke(Stroke::new(1.0_f32, pal.border))
+                    .rounding(Rounding::same(8.0))
+                    .inner_margin(Margin::same(3.0))
+                    .show(ui, |ui| {
+                        ui.spacing_mut().item_spacing.x = 3.0;
+                        for (t, label, tab_col) in vec![
+                            (Tab::Settings, "Settings", pal.tab_settings),
+                          (Tab::Sync, "Sync", pal.tab_sync),
+                        ] {
+                            let active = self.tab == t;
+                            let btn = egui::Button::new(
+                                RichText::new(label)
+                                .color(if active { Color32::WHITE } else { pal.muted })
+                                .family(theme::bold_family()),
+                            )
+                            .fill(if active { tab_col } else { Color32::TRANSPARENT })
+                            .stroke(Stroke::NONE)
+                            .rounding(Rounding::same(6.0));
+                            if ui.add_sized(Vec2::new(84.0, 28.0), btn).clicked() {
+                                self.tab = t;
+                                self.settings_view.installed = is_app_installed();
+                            }
+                        }
+                    });
+                });
             });
+
+            let drag_rect = header_resp.response.rect.shrink2(Vec2::new(280.0, 0.0));
+            if drag_rect.width() > 20.0 {
+                let drag_sense = ui.interact(drag_rect, ui.id().with("csd_drag"), Sense::drag());
+                if drag_sense.drag_started() {
+                    ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+                }
+                if drag_sense.double_clicked() {
+                    ctx.send_viewport_cmd(ViewportCommand::Maximized(!is_maximized));
+                }
+            }
+
+            match self.tab {
+                Tab::Sync => match render_fetcher_tab(
+                    ui,
+                    ctx,
+                    &pal,
+                    &mut self.fetcher,
+                    self.settings.repos.len(),
+                ) {
+                    FetcherAction::LoadTarget(p) => self.load_target(p, ctx.clone()),
+              FetcherAction::StartSync => self.start_sync(ctx.clone()),
+              FetcherAction::RemoveReShade => self.start_remove(ctx.clone()),
+              FetcherAction::None => {}
+                },
+                Tab::Settings => render_settings_tab(
+                    ui,
+                    ctx,
+                    &pal,
+                    &mut self.settings,
+                    &mut self.settings_view,
+                    &mut self.status_text,
+                ),
+            }
+
+            let status_rect = egui::Rect::from_min_max(
+                egui::Pos2::new(screen.left() + 20.0, screen.bottom() - 28.0),
+                                                       egui::Pos2::new(screen.right() - 20.0, screen.bottom() - 10.0),
+            );
+            ui.put(
+                status_rect,
+                egui::Label::new(RichText::new(&self.status_text).size(12.5).color(pal.muted))
+                .truncate(),
+            );
+        });
     }
 }

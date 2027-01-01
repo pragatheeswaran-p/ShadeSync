@@ -12,7 +12,7 @@ use config::{load_settings, save_settings};
 use downloader::sync_target;
 use eframe::egui::{IconData, Vec2, ViewportBuilder};
 use installer::{ensure_runtime_desktop_icon, install_app, uninstall_app, ICON_SVG};
-use reshade_dll::resolve_game_binary_and_dir;
+use reshade_dll::{remove_reshade_from_target, resolve_game_binary_and_dir};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use ui::{ShadeSyncApp, SplashApp};
@@ -28,15 +28,16 @@ fn print_help() {
 ShadeSync - ReShade & shader sync tool for Linux
 
 USAGE:
-    shadesync [OPTIONS] [TARGET_EXE_OR_INI]
+shadesync [OPTIONS] [TARGET_EXE_OR_INI]
 
 ARGS:
-    <TARGET_EXE_OR_INI>    Path to game .exe or ReShade preset .ini (launches GUI if omitted)
+<TARGET_EXE_OR_INI>    Path to game .exe or ReShade preset .ini (launches GUI if omitted)
 
-OPTIONS:
+    OPTIONS:
     --no-dll               Skip ReShade Add-on DLL & d3dcompiler_47.dll installation
     --update               Overwrite existing local shaders with latest upstream versions
     --refresh              Force refresh cached repository index and ReShade release
+    --remove               Remove ReShade DLLs, ReShade.ini, and reshade-shaders/ from target
     -t, --token <TOKEN>    GitHub personal access token (raises rate limit to 5,000 req/hr)
     --save-token           Save the provided GitHub token to local config
     --install              Install binary to ~/.local/bin/shadesync and add to Application Menu
@@ -54,6 +55,7 @@ fn run_cli(args: &[String]) -> ExitCode {
     let mut save_token_flag = false;
     let mut do_install = false;
     let mut do_uninstall = false;
+    let mut do_remove = false;
 
     let mut i = 0;
     while i < args.len() {
@@ -64,6 +66,7 @@ fn run_cli(args: &[String]) -> ExitCode {
             }
             "--install" => do_install = true,
             "--uninstall" => do_uninstall = true,
+            "--remove" => do_remove = true,
             "--no-dll" => install_dll = false,
             "--update" => update_shaders = true,
             "--refresh" => force_refresh = true,
@@ -135,6 +138,16 @@ fn run_cli(args: &[String]) -> ExitCode {
         return ExitCode::FAILURE;
     };
 
+    if do_remove {
+        return match remove_reshade_from_target(&target_path, &|msg| println!("{msg}")) {
+            Ok(_) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("[ERROR] {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+
     let (_, target_dir) = resolve_game_binary_and_dir(&target_path);
     let output_dir = target_dir.join("reshade-shaders");
 
@@ -142,10 +155,10 @@ fn run_cli(args: &[String]) -> ExitCode {
         &target_path,
         &output_dir,
         force_refresh,
-        &token,
-        update_shaders,
-        install_dll,
-        &|msg| println!("{msg}"),
+            &token,
+            update_shaders,
+            install_dll,
+            &|msg| println!("{msg}"),
     ) {
         Ok(_) => ExitCode::SUCCESS,
         Err(e) => {
@@ -165,12 +178,12 @@ fn main() -> ExitCode {
     let win_icon = load_window_icon();
 
     let mut splash_vp = ViewportBuilder::default()
-        .with_inner_size(Vec2::new(340.0, 210.0))
-        .with_decorations(false)
-        .with_transparent(true)
-        .with_always_on_top()
-        .with_resizable(false)
-        .with_app_id("shadesync");
+    .with_inner_size(Vec2::new(340.0, 210.0))
+    .with_decorations(false)
+    .with_transparent(true)
+    .with_always_on_top()
+    .with_resizable(false)
+    .with_app_id("shadesync");
     if let Some(ref ic) = win_icon {
         splash_vp = splash_vp.with_icon(ic.clone());
     }
@@ -186,11 +199,11 @@ fn main() -> ExitCode {
     );
 
     let mut main_vp = ViewportBuilder::default()
-        .with_inner_size(Vec2::new(880.0, 650.0))
-        .with_min_inner_size(Vec2::new(760.0, 560.0))
-        .with_decorations(false)
-        .with_transparent(true)
-        .with_app_id("shadesync");
+    .with_inner_size(Vec2::new(880.0, 650.0))
+    .with_min_inner_size(Vec2::new(760.0, 560.0))
+    .with_decorations(false)
+    .with_transparent(true)
+    .with_app_id("shadesync");
     if let Some(ic) = win_icon {
         main_vp = main_vp.with_icon(ic);
     }

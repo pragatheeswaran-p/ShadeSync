@@ -20,7 +20,7 @@
 ## Features
 
 * **Automatic Game `.exe` API & Architecture Detection:** Inspects the PE binary (`32-bit` vs `64-bit`, `Direct3D 8/9/10/11/12`, `OpenGL`, `Vulkan`, and Unreal Engine `*-Shipping.exe` subfolders), extracts `ReShade32.dll` / `ReShade64.dll` from the latest official **ReShade Add-on** release, renames it to the required hook DLL (`dxgi.dll`, `d3d9.dll`, `d3d8.dll`, `opengl32.dll`, or `ReShade64.dll`/`ReShade32.dll` for Vulkan), bundles `d3dcompiler_47.dll`, generates `ReShade.ini`, and prints the ready-to-copy `WINEDLLOVERRIDES` / `ENABLE_VK_LAYER_reshade=1` launch command.
-* **Multi-Preset Directory Sync:** Scans every `.ini` preset in the game binary's directory and populates a clean `reshade-shaders/` folder with only the required shaders and textures.
+* **Multi-Preset Directory Sync & Clean Removal:** Scans every `.ini` preset in the game binary's directory and populates a clean `reshade-shaders/` folder with only the required shaders and textures—or cleanly removes ReShade DLLs, `ReShade.ini`, logs, and `reshade-shaders/` while keeping original `.ini` presets intact.
 * **Pure-Rust Native Desktop UI (`egui` / `eframe`):** GPU-accelerated interface with live **Auto / Light / Dark** themes, native Wayland & X11 drag-and-drop, and zero GTK, Qt, or WebView dependencies.
 * **Parallel Repository Indexing:** Uses `rayon` to index 34 ReShade shader repositories concurrently in under a second (cached locally for 24 hours).
 * **Legacy Alias Migration, Commit Time-Machine & GitHub Fallback:** Maps renamed shaders (e.g., `qUINT_mxao.fx` → `iMMERSE_MXAO.fx`) into `<Preset>_migrated.ini`, restores compatible historical commits when INI sliders mismatch, and searches GitHub for unlisted or renamed shaders.
@@ -41,10 +41,10 @@ chmod +x shadesync-linux-x86_64
 ./shadesync-linux-x86_64 --install
 ```
 
-### 2. Sync a Game Executable or Preset
+### 2. Sync or Remove ReShade
 1. Open **ShadeSync** from your application menu or terminal.
 2. **Drag and drop** your game's `.exe` (or a ReShade `.ini`) into the window.
-3. Click **Sync**.
+3. Click **Sync** (or **Remove ReShade** to uninstall ReShade DLLs and synced shaders while keeping your presets).
 4. Copy the displayed **`WINEDLLOVERRIDES="..." %command%`** (or **`ENABLE_VK_LAYER_reshade=1 ...`** for Vulkan) string into Steam (Game Properties → Launch Options) or Lutris.
 
 ---
@@ -60,6 +60,9 @@ shadesync /path/to/Game.exe --no-dll
 
 # Force overwrite existing local shaders and refresh cached repository index
 shadesync /path/to/Game.exe --update --refresh
+
+# Cleanly remove ReShade DLLs, ReShade.ini, logs, and reshade-shaders/ (keeps .ini presets)
+shadesync /path/to/Game.exe --remove
 
 # Sync a single preset .ini directly
 shadesync /path/to/ReShadePreset.ini
@@ -110,7 +113,7 @@ shadesync/
 └── src/
     ├── main.rs              # CLI argument parser, splash screen & eframe viewport launcher
     ├── config.rs            # 34 default repos, aliases, theme settings & XDG paths
-    ├── reshade_dll.rs       # PE architecture/API analyzer & official ReShade DLL extractor
+    ├── reshade_dll.rs       # PE architecture/API analyzer, ReShade DLL installer & remover
     ├── parser.rs            # Preset INI parser, HLSL comment stripper & dependency extractor
     ├── github.rs            # Parallel rayon Trees indexer, commit time-machine & GitHub fallback
     ├── downloader.rs        # Multi-INI + DLL sync engine, INI migrator & audit report writer
