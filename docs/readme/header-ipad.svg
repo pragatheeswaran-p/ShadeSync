@@ -111,7 +111,5 @@
     <text class="pill-txt" x="337.0" y="48" text-anchor="middle" fill="#0ea5e9">CLI</text>
     <rect class="pill-slate" x="0" y="64" width="109" height="24" rx="6" />
     <text class="pill-txt txt-slate" x="54.5" y="80" text-anchor="middle">MIT License</text>
-    <rect x="121" y="64" width="55" height="24" rx="6" fill="#0ea5e9" fill-opacity="0.14" stroke="#0ea5e9" stroke-opacity="0.38" />
-    <text class="pill-txt" x="148.5" y="80" text-anchor="middle" fill="#0ea5e9">Rust</text>
   </g>
 </svg>
