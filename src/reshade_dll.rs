@@ -1,5 +1,5 @@
 use crate::config::{cache_file, CACHE_TTL_SECS};
-use crate::github::http_get_bytes;
+use crate::github::{format_bytes, http_get_bytes, http_get_bytes_with_progress};
 use regex::Regex;
 use std::{
     fs,
@@ -166,8 +166,7 @@ pub fn analyze_game_exe(selected_path: &Path) -> Result<ExeAnalysis, String> {
     })
 }
 
-fn inspect_pe_binary(exe_path: &Path) -> Option<(Arch, GraphicsApi)> {
-    let bytes = fs::read(exe_path).ok()?;
+fn detect_pe_arch(bytes: &[u8]) -> Option<Arch> {
     if bytes.len() < 0x40 || &bytes[0..2] != b"MZ" {
         return None;
     }
@@ -176,11 +175,30 @@ fn inspect_pe_binary(exe_path: &Path) -> Option<(Arch, GraphicsApi)> {
         return None;
     }
     let machine = u16::from_le_bytes(bytes[pe_off + 4..pe_off + 6].try_into().ok()?);
-    let arch = match machine {
-        0x8664 | 0xAA64 => Arch::X64,
-        0x014c => Arch::X86,
-        _ => Arch::X64,
-    };
+    match machine {
+        0x8664 | 0xAA64 => Some(Arch::X64),
+        0x014c => Some(Arch::X86),
+        _ => None,
+    }
+}
+
+fn is_pe_dll_bytes(bytes: &[u8]) -> bool {
+    if bytes.len() < 0x40 || &bytes[0..2] != b"MZ" {
+        return false;
+    }
+    let Ok(off_arr) = bytes[0x3C..0x40].try_into() else { return false };
+    let pe_off = u32::from_le_bytes(off_arr) as usize;
+    if bytes.len() < pe_off + 24 || &bytes[pe_off..pe_off + 4] != b"PE\0\0" {
+        return false;
+    }
+    let Ok(char_arr) = bytes[pe_off + 22..pe_off + 24].try_into() else { return false };
+    let characteristics = u16::from_le_bytes(char_arr);
+    (characteristics & 0x2000) != 0
+}
+
+fn inspect_pe_binary(exe_path: &Path) -> Option<(Arch, GraphicsApi)> {
+    let bytes = fs::read(exe_path).ok()?;
+    let arch = detect_pe_arch(&bytes).unwrap_or(Arch::X64);
 
     let upper = String::from_utf8_lossy(&bytes).to_ascii_uppercase();
     let api = if upper.contains("D3D12.DLL")
@@ -211,14 +229,32 @@ fn reshade_addon_cache_dir() -> PathBuf {
         .join("shadesync_reshade_addon_dlls")
 }
 
-fn is_valid_pe_dll(path: &Path, min_bytes: u64) -> bool {
-    let Ok(meta) = fs::metadata(path) else { return false };
-    if meta.len() < min_bytes {
+fn contains_utf16le(haystack: &[u8], needle_ascii: &str) -> bool {
+    let utf16_bytes: Vec<u8> = needle_ascii
+        .encode_utf16()
+        .flat_map(|u| u.to_le_bytes())
+        .collect();
+    !utf16_bytes.is_empty() && haystack.windows(utf16_bytes.len()).any(|w| w == utf16_bytes.as_slice())
+}
+
+fn is_valid_pe_dll_file(path: &Path) -> bool {
+    let Ok(bytes) = fs::read(path) else { return false };
+    is_pe_dll_bytes(&bytes) && detect_pe_arch(&bytes).is_some()
+}
+
+fn has_win10_d3dcompiler_bytes(bytes: &[u8], arch: Arch) -> bool {
+    if !is_pe_dll_bytes(bytes) || detect_pe_arch(bytes) != Some(arch) {
         return false;
     }
-    let Ok(mut f) = fs::File::open(path) else { return false };
-    let mut magic = [0u8; 2];
-    f.read_exact(&mut magic).is_ok() && &magic == b"MZ"
+    if bytes.windows(10).any(|w| w == b"Wine build") || bytes.windows(5).any(|w| w == b"vkd3d") {
+        return false;
+    }
+    contains_utf16le(bytes, "Microsoft Corporation") && contains_utf16le(bytes, "10.0.")
+}
+
+fn is_valid_win10_d3dcompiler(path: &Path, arch: Arch) -> bool {
+    let Ok(bytes) = fs::read(path) else { return false };
+    has_win10_d3dcompiler_bytes(&bytes, arch)
 }
 
 pub fn ensure_reshade_addon_dlls<F: Fn(&str)>(force_refresh: bool, log: &F) -> Result<(PathBuf, PathBuf), String> {
@@ -227,7 +263,7 @@ pub fn ensure_reshade_addon_dlls<F: Fn(&str)>(force_refresh: bool, log: &F) -> R
     let dll64 = dir.join("ReShade64.dll");
     let ver_file = dir.join("version.txt");
 
-    let have_cached = is_valid_pe_dll(&dll32, 100_000) && is_valid_pe_dll(&dll64, 100_000);
+    let have_cached = is_valid_pe_dll_file(&dll32) && is_valid_pe_dll_file(&dll64);
     let cached_ver = fs::read_to_string(&ver_file).unwrap_or_default().trim().to_string();
 
     if have_cached && !force_refresh && !cached_ver.is_empty() {
@@ -240,7 +276,7 @@ pub fn ensure_reshade_addon_dlls<F: Fn(&str)>(force_refresh: bool, log: &F) -> R
         }
     }
 
-    log("Checking reshade.me for latest ReShade Add-on release...");
+    log("[RESHADE ADD-ON] Checking reshade.me for latest ReShade Add-on release...");
     let html_bytes = match http_get_bytes("https://reshade.me", "") {
         Ok(b) => b,
         Err(e) if have_cached => {
@@ -276,8 +312,9 @@ pub fn ensure_reshade_addon_dlls<F: Fn(&str)>(force_refresh: bool, log: &F) -> R
         ["https://reshade.me", rel_url.trim_start_matches('/')].join("/")
     };
 
-    log(&format!("Downloading official ReShade Add-on {remote_ver}: {setup_url}"));
-    let exe_bytes = http_get_bytes(&setup_url, "")?;
+    let label = format!("ReShade Add-on {remote_ver}");
+    log(&format!("[RESHADE ADD-ON] Downloading official {label}: {setup_url}"));
+    let exe_bytes = http_get_bytes_with_progress(&setup_url, "", &label, 300, log)?;
 
     let zip_start = exe_bytes
         .windows(4)
@@ -291,21 +328,20 @@ pub fn ensure_reshade_addon_dlls<F: Fn(&str)>(force_refresh: bool, log: &F) -> R
 
     for idx in 0..archive.len() {
         let mut file = archive.by_index(idx).map_err(|e| e.to_string())?;
-        let raw_name = file.name().to_string();
-        let base_name = raw_name.rsplit(['/', '\\']).next().unwrap_or(&raw_name);
-        if base_name.eq_ignore_ascii_case("ReShade32.dll") || base_name.eq_ignore_ascii_case("ReShade64.dll") {
+        let base_name = file.name().rsplit(['/', '\\']).next().unwrap_or("");
+        if base_name.to_ascii_lowercase().ends_with(".dll") {
             let mut out_bytes = Vec::new();
-            file.read_to_end(&mut out_bytes).map_err(|e| e.to_string())?;
-            let target_name = if base_name.eq_ignore_ascii_case("ReShade64.dll") {
-                "ReShade64.dll"
-            } else {
-                "ReShade32.dll"
-            };
-            fs::write(dir.join(target_name), out_bytes).map_err(|e| e.to_string())?;
+            if file.read_to_end(&mut out_bytes).is_ok() && is_pe_dll_bytes(&out_bytes) {
+                match detect_pe_arch(&out_bytes) {
+                    Some(Arch::X64) => { let _ = fs::write(&dll64, out_bytes); }
+                    Some(Arch::X86) => { let _ = fs::write(&dll32, out_bytes); }
+                    None => {}
+                }
+            }
         }
     }
 
-    if !is_valid_pe_dll(&dll32, 100_000) || !is_valid_pe_dll(&dll64, 100_000) {
+    if !is_valid_pe_dll_file(&dll32) || !is_valid_pe_dll_file(&dll64) {
         return Err("Failed to extract valid ReShade32.dll and ReShade64.dll from Add-on installer".into());
     }
 
@@ -314,118 +350,138 @@ pub fn ensure_reshade_addon_dlls<F: Fn(&str)>(force_refresh: bool, log: &F) -> R
     Ok((dll32, dll64))
 }
 
+fn find_d3dcompiler_in_dir(dir: &Path, arch: Arch, depth: usize) -> Option<PathBuf> {
+    if depth > 6 {
+        return None;
+    }
+    let entries = fs::read_dir(dir).ok()?;
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if p.is_file() {
+            let base = entry.file_name().to_string_lossy().to_ascii_lowercase();
+            if base == "d3dcompiler_47.dll" && is_valid_win10_d3dcompiler(&p, arch) {
+                return Some(p);
+            }
+        } else if p.is_dir() {
+            if let Some(found) = find_d3dcompiler_in_dir(&p, arch, depth + 1) {
+                return Some(found);
+            }
+        }
+    }
+    None
+}
+
+fn extract_d3dcompiler_from_zip(archive_bytes: &[u8], arch: Arch) -> Option<Vec<u8>> {
+    let zip_start = archive_bytes.windows(4).position(|w| w == b"PK\x03\x04")?;
+    let mut archive = zip::ZipArchive::new(Cursor::new(&archive_bytes[zip_start..])).ok()?;
+
+    for idx in 0..archive.len() {
+        if let Ok(mut file) = archive.by_index(idx) {
+            let base = file.name().rsplit(['/', '\\']).next().unwrap_or("");
+            if base.eq_ignore_ascii_case("d3dcompiler_47.dll") {
+                let mut dll_bytes = Vec::new();
+                if file.read_to_end(&mut dll_bytes).is_ok()
+                    && has_win10_d3dcompiler_bytes(&dll_bytes, arch)
+                {
+                    return Some(dll_bytes);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn fetch_from_nuget_pkg<F: Fn(&str)>(pkg_id: &str, pinned: &[&str], arch: Arch, log: &F) -> Option<Vec<u8>> {
+    const NUGET_API: &str = concat!("https://", "api.", "nuget.org/", "v3-flatcontainer");
+    let pkg_lower = pkg_id.to_ascii_lowercase();
+    let base = format!("{NUGET_API}/{pkg_lower}");
+    let mut versions = Vec::new();
+
+    if let Ok(index_bytes) = http_get_bytes(&format!("{base}/index.json"), "") {
+        if let Ok(json) = serde_json::from_slice::<serde_json::Value>(&index_bytes) {
+            if let Some(arr) = json["versions"].as_array() {
+                for ver in arr
+                    .iter()
+                    .filter_map(|v| v.as_str())
+                    .filter(|v| !v.contains('-'))
+                    .rev()
+                    .take(1)
+                {
+                    versions.push(ver.to_string());
+                }
+            }
+        }
+    }
+
+    for &p in pinned {
+        if !versions.iter().any(|v| v == p) {
+            versions.push(p.to_string());
+        }
+    }
+
+    for ver in versions {
+        let v = ver.to_ascii_lowercase();
+        let nupkg_url = format!("{base}/{v}/{pkg_lower}.{v}.nupkg");
+        let label = format!("{pkg_id} {ver} ({})", arch.label());
+        log(&format!("[D3DCOMPILER] Downloading {label}..."));
+        if let Ok(nupkg_bytes) = http_get_bytes_with_progress(&nupkg_url, "", &label, 300, log) {
+            if let Some(dll_bytes) = extract_d3dcompiler_from_zip(&nupkg_bytes, arch) {
+                return Some(dll_bytes);
+            }
+        }
+    }
+    None
+}
+
 pub fn ensure_d3dcompiler_47<F: Fn(&str)>(arch: Arch, log: &F) -> Result<PathBuf, String> {
     let dir = reshade_addon_cache_dir();
-    let (cache_name, proton_subpaths, sys_paths, lutris_path, moz_platform): (
-        &str,
-        &[&str],
-        &[&str],
-        &str,
-        &str,
-    ) = match arch {
-        Arch::X64 => (
-            "d3dcompiler_47_64.dll",
-            &[
-                "files/lib64/wine/x86_64-windows/d3dcompiler_47.dll",
-                "files/lib/wine/x86_64-windows/d3dcompiler_47.dll",
-            ],
-            &[
-                "/usr/lib/wine/x86_64-windows/d3dcompiler_47.dll",
-                "/usr/lib64/wine/x86_64-windows/d3dcompiler_47.dll",
-            ],
-            "files/tools/dll/d3dcompiler_47.dll",
-            "win64",
-        ),
-        Arch::X86 => (
-            "d3dcompiler_47_32.dll",
-            &["files/lib/wine/i386-windows/d3dcompiler_47.dll"],
-            &[
-                "/usr/lib32/wine/i386-windows/d3dcompiler_47.dll",
-                "/usr/lib/wine/i386-windows/d3dcompiler_47.dll",
-            ],
-            "files/tools/dll/d3dcompiler_47_32.dll",
-            "win32",
-        ),
+    let (cache_name, cef_pkg, cef_ver): (&str, &str, &str) = match arch {
+        Arch::X64 => ("d3dcompiler_47_64.dll", "cef.redist.x64", "120.2.7"),
+        Arch::X86 => ("d3dcompiler_47_32.dll", "cef.redist.x86", "120.2.7"),
     };
 
     let cached_path = dir.join(cache_name);
-    if is_valid_pe_dll(&cached_path, 200_000) {
+    if is_valid_win10_d3dcompiler(&cached_path, arch) {
         return Ok(cached_path);
     }
 
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
 
     if let Some(home) = dirs::home_dir() {
-        for root in [
-            home.join(".local/share/Steam/steamapps/common"),
-            home.join(".steam/steam/steamapps/common"),
-            home.join(".local/share/Steam/compatibilitytools.d"),
-            home.join(".steam/root/compatibilitytools.d"),
+        for search_root in [
+            home.join(".local/share/Steam/steamapps/compatdata"),
+            home.join(".steam/steam/steamapps/compatdata"),
+            home.join(".local/share/lutris"),
+            home.join(".cache/winetricks"),
         ] {
-            if let Ok(entries) = fs::read_dir(&root) {
-                for entry in entries.flatten() {
-                    let name = entry.file_name().to_string_lossy().to_string();
-                    if name.contains("Proton") {
-                        for sub in proton_subpaths {
-                            let candidate = entry.path().join(sub);
-                            if is_valid_pe_dll(&candidate, 200_000) && fs::copy(&candidate, &cached_path).is_ok() {
-                                log(&format!("[D3DCOMPILER] Sourced from local {} -> {}", name, cached_path.display()));
-                                return Ok(cached_path);
-                            }
-                        }
-                    }
+            if let Some(found) = find_d3dcompiler_in_dir(&search_root, arch, 0) {
+                if fs::copy(&found, &cached_path).is_ok() {
+                    log(&format!(
+                        "[D3DCOMPILER] Sourced Windows 10/11 SDK DLL from local cache -> {}",
+                        cached_path.display()
+                    ));
+                    return Ok(cached_path);
                 }
             }
         }
     }
 
-    for sys in sys_paths {
-        let candidate = Path::new(sys);
-        if is_valid_pe_dll(candidate, 200_000) && fs::copy(candidate, &cached_path).is_ok() {
-            log(&format!("[D3DCOMPILER] Sourced from system Wine ({sys})"));
+    for (pkg, pinned) in [
+        (cef_pkg, &[cef_ver][..]),
+        ("Microsoft.Web.WebView2", &["1.0.2903.40"][..]),
+    ] {
+        if let Some(dll_bytes) = fetch_from_nuget_pkg(pkg, pinned, arch, log) {
+            fs::write(&cached_path, &dll_bytes).map_err(|e| e.to_string())?;
+            log(&format!(
+                "[D3DCOMPILER] Cached Windows 10/11 SDK d3dcompiler_47.dll ({}) -> {}",
+                format_bytes(dll_bytes.len() as u64),
+                cached_path.display()
+            ));
             return Ok(cached_path);
         }
     }
 
-    let lutris_url = ["https://lutris.net", lutris_path].join("/");
-    log(&format!("Downloading {} ({}) from Lutris CDN...", cache_name, arch.label()));
-    if let Ok(bytes) = http_get_bytes(&lutris_url, "") {
-        if bytes.len() > 200_000 && &bytes[0..2] == b"MZ" {
-            fs::write(&cached_path, &bytes).map_err(|e| e.to_string())?;
-            log(&format!("[D3DCOMPILER] Cached from Lutris CDN -> {}", cached_path.display()));
-            return Ok(cached_path);
-        }
-    }
-
-    let moz_url = format!(
-        "https://mozilla.org{}&lang=en-US",
-        moz_platform
-    );
-    log(&format!("Trying Mozilla Firefox official archive fallback ({})...", arch.label()));
-    if let Ok(archive_bytes) = http_get_bytes(&moz_url, "") {
-        if let Some(zip_start) = archive_bytes.windows(4).position(|w| w == b"PK\x03\x04") {
-            if let Ok(mut archive) = zip::ZipArchive::new(Cursor::new(&archive_bytes[zip_start..])) {
-                for idx in 0..archive.len() {
-                    if let Ok(mut file) = archive.by_index(idx) {
-                        let base = file.name().rsplit(['/', '\\']).next().unwrap_or("");
-                        if base.eq_ignore_ascii_case("d3dcompiler_47.dll") {
-                            let mut dll_bytes = Vec::new();
-                            if file.read_to_end(&mut dll_bytes).is_ok()
-                                && dll_bytes.len() > 200_000
-                                && &dll_bytes[0..2] == b"MZ"
-                            {
-                                fs::write(&cached_path, &dll_bytes).map_err(|e| e.to_string())?;
-                                log(&format!("[D3DCOMPILER] Extracted from official Mozilla package -> {}", cached_path.display()));
-                                return Ok(cached_path);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Err("Could not locate or download d3dcompiler_47.dll from Proton, Wine, Lutris, or Mozilla".into())
+    Err("Could not obtain a Windows 10/11 SDK d3dcompiler_47.dll".into())
 }
 
 pub fn install_reshade_dll_for_exe<F: Fn(&str)>(
@@ -473,8 +529,8 @@ pub fn install_reshade_dll_for_exe<F: Fn(&str)>(
             .unwrap_or_else(|| ".\\ReShadePreset.ini".into());
 
         let ini_body = format!(
-            "[GENERAL]\nEffectSearchPaths=.\\reshade-shaders\\Shaders\n\
-             TextureSearchPaths=.\\reshade-shaders\\Textures\n\
+            "[GENERAL]\nEffectSearchPaths=.\\reshade-shaders\\Shaders\\**\n\
+             TextureSearchPaths=.\\reshade-shaders\\Textures\\**\n\
              PresetPath={first_preset}\n"
         );
         let _ = fs::write(reshade_ini, ini_body);
@@ -552,10 +608,10 @@ pub fn remove_reshade_from_target<F: Fn(&str)>(selected_path: &Path, log: &F) ->
     }
 
     if removed_count == 0 {
-        log("Nothing to remove: no ReShade or ShadeSync files found in target directory.");
+        log("[INFO] Nothing to remove: no ReShade or ShadeSync files found in target directory.");
     } else {
         log(&format!(
-            "\nDone! Removed {removed_count} ReShade/ShadeSync item(s) (original .ini presets preserved)."
+            "[DONE] Removed {removed_count} ReShade/ShadeSync item(s) (original .ini presets preserved)."
         ));
     }
 
@@ -581,6 +637,15 @@ pub fn has_reshade_files(selected_path: &Path) -> bool {
             return true;
         }
     }
+    if let Ok(entries) = fs::read_dir(&target_dir) {
+        for entry in entries.flatten() {
+            if entry.path().is_file() {
+                let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+                if name.ends_with("_shadesync.log") || name.ends_with("_migrated.ini") {
+                    return true;
+                }
+            }
+        }
+    }
     false
 }
-

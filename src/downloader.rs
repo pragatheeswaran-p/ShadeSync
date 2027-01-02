@@ -1,7 +1,7 @@
 use crate::config::{is_code_file, load_settings};
 use crate::github::{
-    build_file_index, fetch_historical_version, http_get_bytes, make_raw_url,
-    search_github_fallback, IndexEntry,
+    build_file_index, fetch_historical_version, format_bytes, http_get_bytes_with_progress,
+    make_raw_url, search_github_fallback, IndexEntry,
 };
 use crate::parser::{
     basename, check_shader_compatibility, extract_dependencies, find_candidates,
@@ -14,6 +14,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
     fs,
     path::{Path, PathBuf},
+    sync::Mutex,
 };
 
 fn prioritize_candidates(candidates: Vec<IndexEntry>, pref: Option<&(String, String, String)>) -> Vec<IndexEntry> {
@@ -103,8 +104,23 @@ pub fn sync_target<F: Fn(&str) + Sync>(
     cli_token: &str,
     update_shaders: bool,
     install_dll: bool,
-    log: &F,
+    outer_log: &F,
 ) -> Result<PathBuf, String> {
+    let session_lines: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    let log = |msg: &str| {
+        outer_log(msg);
+        if msg.trim_start().starts_with("[PROGRESS]") {
+            return;
+        }
+        if let Ok(mut guard) = session_lines.lock() {
+            for line in msg.lines() {
+                if !line.trim().is_empty() {
+                    guard.push(line.to_string());
+                }
+            }
+        }
+    };
+
     let is_exe = target_path
         .extension()
         .map(|e| e.eq_ignore_ascii_case("exe"))
@@ -113,14 +129,14 @@ pub fn sync_target<F: Fn(&str) + Sync>(
     let (ini_list, dll_summary, missing_dlls, report_dir, report_stem) = if is_exe {
         let analysis = analyze_game_exe(target_path)?;
         log(&format!(
-            "Detected Binary: {} [{}, {}]",
+            "[DETECT] Detected Binary: {} [{}, {}]",
             analysis.analyzed_exe.file_name().unwrap_or_default().to_string_lossy(),
             analysis.arch.label(),
             analysis.api.display_name()
         ));
 
         let (dll_info, miss) = if install_dll {
-            let (dll_path, override_cmd, missing_list) = install_reshade_dll_for_exe(&analysis, force_refresh, log)?;
+            let (dll_path, override_cmd, missing_list) = install_reshade_dll_for_exe(&analysis, force_refresh, &log)?;
             (Some((dll_path, analysis.arch.label(), analysis.api.display_name(), override_cmd)), missing_list)
         } else {
             (None, Vec::new())
@@ -146,9 +162,9 @@ pub fn sync_target<F: Fn(&str) + Sync>(
     if ini_list.is_empty() {
         log("[WARNING] No ReShade preset .ini files found in game directory (ReShade Add-on DLL still installed).");
     } else {
-        log(&format!("Scanning {} preset .ini file(s)...", ini_list.len()));
+        log(&format!("[SCAN] Scanning {} preset .ini file(s)...", ini_list.len()));
         for ini in &ini_list {
-            log(&format!("  -> {}", ini.file_name().unwrap_or_default().to_string_lossy()));
+            log(&format!("[PRESET] {}", ini.file_name().unwrap_or_default().to_string_lossy()));
             let (q, params) = parse_preset_ini(ini)?;
             initial_queue.extend(q);
             for (k, v) in params {
@@ -164,9 +180,10 @@ pub fn sync_target<F: Fn(&str) + Sync>(
     let mut renames: BTreeMap<String, PathBuf> = BTreeMap::new();
     let mut history_restored = Vec::new();
     let mut warnings = Vec::new();
+    let mut total_downloaded_bytes: u64 = 0;
 
     if !initial_queue.is_empty() {
-        let file_index = build_file_index(force_refresh, &token, log)?;
+        let file_index = build_file_index(force_refresh, &token, &log)?;
         let mut queue: VecDeque<(String, Option<(String, String, String)>)> =
             initial_queue.into_iter().map(|t| (t, None)).collect();
         let mut checked = HashSet::new();
@@ -178,9 +195,14 @@ pub fn sync_target<F: Fn(&str) + Sync>(
             }
 
             let requested_base = basename(&target).to_string();
+            let done_count = checked.len();
+            let total_est = (done_count + queue.len()).max(done_count);
+            let bytes_lbl = format_bytes(total_downloaded_bytes);
+            log(&format!("[PROGRESS] {done_count}/{total_est} — {bytes_lbl}"));
+
             let mut candidates = prioritize_candidates(find_candidates(&file_index, &target), pref_source.as_ref());
             if candidates.is_empty() {
-                candidates = search_github_fallback(&requested_base, &token, log);
+                candidates = search_github_fallback(&requested_base, &token, &log);
             }
             if candidates.is_empty() {
                 if !downloaded.contains(&requested_base.to_ascii_lowercase()) {
@@ -241,7 +263,10 @@ pub fn sync_target<F: Fn(&str) + Sync>(
 
             let mut best: Option<(Vec<u8>, IndexEntry, f32, Vec<String>)> = None;
             for entry in &candidates {
-                let Ok(bytes) = http_get_bytes(&entry.raw_url, &token) else { continue };
+                let actual_lbl = basename(&entry.repo_path);
+                let Ok(bytes) = http_get_bytes_with_progress(&entry.raw_url, &token, actual_lbl, 30, &log) else {
+                    continue;
+                };
                 if requested_base.to_ascii_lowercase().ends_with(".fx") && !ini_keys.is_empty() {
                     let (score, miss_keys) = check_shader_compatibility(ini_keys, &String::from_utf8_lossy(&bytes));
                     if best.as_ref().map(|b| score > b.2).unwrap_or(true) {
@@ -265,7 +290,7 @@ pub fn sync_target<F: Fn(&str) + Sync>(
             let mut resolved_ref = entry.reference.clone();
 
             if requested_base.to_ascii_lowercase().ends_with(".fx") && !ini_keys.is_empty() && score < 0.7 {
-                if let Some((hist_bytes, hist_sha)) = fetch_historical_version(&entry, ini_keys, &token, log) {
+                if let Some((hist_bytes, hist_sha)) = fetch_historical_version(&entry, ini_keys, &token, &log) {
                     bytes = hist_bytes;
                     resolved_ref = hist_sha.clone();
                     history_restored.push(format!(
@@ -290,9 +315,13 @@ pub fn sync_target<F: Fn(&str) + Sync>(
             if !downloaded.insert(rel_str.to_ascii_lowercase()) {
                 continue;
             }
-            saved_list.insert(rel_str.clone());
+            total_downloaded_bytes += bytes.len() as u64;
+            let done_now = checked.len();
+            let total_now = (done_now + queue.len()).max(done_now);
+            let bytes_lbl = format_bytes(total_downloaded_bytes);
+            log(&format!("[PROGRESS] {done_now}/{total_now} — {bytes_lbl}"));
+            saved_list.insert(format!("{rel_str} ({})", format_bytes(bytes.len() as u64)));
 
-            log(&format!("[DOWNLOADING] {rel_str}"));
             let save_path = output_dir.join(&rel);
             if let Some(parent) = save_path.parent() {
                 fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -328,26 +357,58 @@ pub fn sync_target<F: Fn(&str) + Sync>(
         format!("ShadeSync Report - {}", Local::now().format("%Y-%m-%d %H:%M:%S")),
         format!("Target Path : {}", target_path.display()),
         format!("Output Dir  : {}", output_dir.display()),
-        "-".repeat(64),
-        format!("Newly Downloaded Files ({}):", saved_list.len()),
+        "=".repeat(64),
     ];
-    report.extend(saved_list.iter().map(|p| format!("  [OK] {p}")));
+
+    if let Some((ref dll_p, arch_lbl, api_lbl, override_cmd)) = dll_summary {
+        report.push("DLL & LAUNCH CONFIGURATION".into());
+        report.push("-".repeat(64));
+        report.push(format!(
+            "  ReShade Add-on DLL : {} ({}, {})",
+            dll_p.file_name().unwrap_or_default().to_string_lossy(),
+            arch_lbl,
+            api_lbl
+        ));
+        report.push(format!("  Installed Location : {}", dll_p.display()));
+        report.push(format!("  Launch Option      : {override_cmd}"));
+        report.push(String::new());
+    }
+
+    if !final_missing.is_empty() {
+        report.push(format!("ACTION REQUIRED — MISSING FILES ({}):", final_missing.len()));
+        report.push("-".repeat(64));
+        report.extend(final_missing.iter().map(|m| format!("  [MISSING] {m}")));
+        report.push(String::new());
+    }
+
+    report.push(format!("NEWLY DOWNLOADED FILES ({}):", saved_list.len()));
+    report.push("-".repeat(64));
+    if saved_list.is_empty() {
+        report.push("  (None)".into());
+    } else {
+        report.extend(saved_list.iter().map(|p| format!("  [OK] {p}")));
+    }
+
     if !skipped_list.is_empty() {
-        report.push(format!("\nVerified & Skipped Existing Files ({}):", skipped_list.len()));
+        report.push(format!("\nVERIFIED & SKIPPED EXISTING FILES ({}):", skipped_list.len()));
+        report.push("-".repeat(64));
         report.extend(skipped_list.iter().map(|p| format!("  [SKIP] {p}")));
     }
     if !history_restored.is_empty() {
-        report.push("\nRestored Historical Commit Versions:".into());
+        report.push("\nRESTORED HISTORICAL COMMIT VERSIONS:".into());
+        report.push("-".repeat(64));
         report.extend(history_restored.iter().map(|h| format!("  [HISTORY] {h}")));
     }
     if !renames.is_empty() {
-        report.push("\nRenamed / Migrated Shaders:".into());
+        report.push("\nRENAMED / MIGRATED SHADERS:".into());
+        report.push("-".repeat(64));
         for (old, new_p) in &renames {
             report.push(format!("  [MIGRATED] {old} -> {}", new_p.display()));
         }
     }
     if !warnings.is_empty() {
-        report.push("\n[COMPATIBILITY WARNING] Major shader rewrites:".into());
+        report.push("\nCOMPATIBILITY WARNINGS (MAJOR SHADER REWRITES):".into());
+        report.push("-".repeat(64));
         for (old_n, new_n, sc, keys) in warnings {
             report.push(format!(
                 "  - {old_n} -> {new_n} ({}% match) | Unmapped: {}",
@@ -356,45 +417,22 @@ pub fn sync_target<F: Fn(&str) + Sync>(
             ));
         }
     }
-    if final_missing.is_empty() {
-        report.push("\nMissing Files: None (all dependencies resolved).".into());
-    } else {
-        report.push("\nMissing / Unlisted Files (Manual Download Required):".into());
-        report.extend(final_missing.iter().map(|m| format!("  [MISSING] {m}")));
-    }
 
-    if let Some((ref dll_p, arch_lbl, api_lbl, override_cmd)) = dll_summary {
-        report.push("\n----------------------------------------------------------------".into());
-        report.push(format!(
-            "ReShade Add-on DLL : {} ({}, {})",
-            dll_p.file_name().unwrap_or_default().to_string_lossy(),
-            arch_lbl,
-            api_lbl
-        ));
-        report.push(format!("Installed Location : {}", dll_p.display()));
-        report.push("Steam / Lutris Launch Option:".into());
-        report.push(format!("  {override_cmd}"));
+    report.push("\n================================================================".into());
+    report.push("DETAILED SESSION LOG".into());
+    report.push("================================================================".into());
+    if let Ok(guard) = session_lines.lock() {
+        report.extend(guard.iter().map(|l| format!("  {l}")));
     }
 
     let _ = fs::write(&log_path, report.join("\n") + "\n");
 
     log(&format!(
-        "\nDone! Downloaded {} new file(s), verified {} existing file(s).",
+        "[DONE] Downloaded {} new file(s), verified {} existing file(s).",
         saved_list.len(),
         skipped_list.len()
     ));
-    log(&format!("Report saved to: {}", log_path.display()));
-
-    if let Some((ref dll_p, arch_lbl, api_lbl, override_cmd)) = dll_summary {
-        log("----------------------------------------------------------------");
-        log(&format!(
-            "[DLL OVERRIDE] {} ({}, {})",
-            dll_p.file_name().unwrap_or_default().to_string_lossy(),
-            arch_lbl,
-            api_lbl
-        ));
-        log(&format!("[LAUNCH OPTION] {override_cmd}"));
-    }
+    log(&format!("[REPORT] Report saved to: {}", log_path.display()));
 
     Ok(log_path)
 }

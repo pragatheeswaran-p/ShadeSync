@@ -24,6 +24,14 @@ case "${1:-}" in
         cargo clean
         rm -rf dist
         ;;
+    --fast)
+        echo "==> Building fast-release binary (skips full LTO & UPX)..."
+        cargo build --profile fast-release
+        mkdir -p dist
+        cp "target/fast-release/${APP_NAME}" "dist/${BIN_NAME}"
+        chmod +x "dist/${BIN_NAME}"
+        echo "==> Done: dist/${BIN_NAME} ($(du -h "dist/${BIN_NAME}" | cut -f1))"
+        ;;
     --install)
         echo "==> Building release binary..."
         cargo build --release
@@ -42,7 +50,7 @@ case "${1:-}" in
         echo "==> Done: dist/${BIN_NAME} ($(du -h "dist/${BIN_NAME}" | cut -f1))"
         ;;
     --help|-h)
-        echo "Usage: ./build.sh [--release | --install | --clean]"
+        echo "Usage: ./build.sh [--release | --fast | --install | --clean]"
         ;;
     *)
         echo "[ERROR] Unknown option: $1"

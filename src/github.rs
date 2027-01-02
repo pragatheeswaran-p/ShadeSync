@@ -6,7 +6,7 @@ use std::{
     collections::{HashMap, HashSet},
     fs,
     io::Read,
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 const API_HOST: &str = concat!("api.", "github.com");
@@ -28,6 +28,18 @@ struct RepoCache {
     index: HashMap<String, Vec<IndexEntry>>,
 }
 
+pub fn format_bytes(bytes: u64) -> String {
+    const MB: f64 = 1024.0 * 1024.0;
+    const KB: f64 = 1024.0;
+    if bytes as f64 >= MB {
+        format!("{:.2} MB", bytes as f64 / MB)
+    } else if bytes as f64 >= KB {
+        format!("{:.1} KB", bytes as f64 / KB)
+    } else {
+        format!("{bytes} B")
+    }
+}
+
 pub fn make_raw_url(owner: &str, repo: &str, reference: &str, repo_path: &str) -> String {
     let encoded: Vec<String> = repo_path.split('/').map(url_encode_segment).collect();
     format!("https://{}/{}/{}/{}/{}", RAW_HOST, owner, repo, reference, encoded.join("/"))
@@ -47,13 +59,80 @@ fn url_encode_segment(s: &str) -> String {
 pub fn http_get_bytes(url: &str, token: &str) -> Result<Vec<u8>, String> {
     let mut req = ureq::get(url)
         .set("User-Agent", "ShadeSync/2.0")
-        .timeout(std::time::Duration::from_secs(20));
+        .timeout(Duration::from_secs(20));
     if !token.is_empty() {
         req = req.set("Authorization", &format!("Bearer {token}"));
     }
     let resp = req.call().map_err(|e| e.to_string())?;
     let mut bytes = Vec::new();
     resp.into_reader().read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    Ok(bytes)
+}
+
+pub fn http_get_bytes_with_progress<F: Fn(&str)>(
+    url: &str,
+    token: &str,
+    label: &str,
+    timeout_secs: u64,
+    log: &F,
+) -> Result<Vec<u8>, String> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(20))
+        .timeout_read(Duration::from_secs(timeout_secs))
+        .build();
+    let mut req = agent.get(url).set("User-Agent", "ShadeSync/2.0");
+    if !token.is_empty() {
+        req = req.set("Authorization", &format!("Bearer {token}"));
+    }
+    let resp = req.call().map_err(|e| format!("HTTP error: {e}"))?;
+
+    let total_bytes: Option<u64> = resp
+        .header("Content-Length")
+        .and_then(|v| v.parse::<u64>().ok())
+        .filter(|&n| n > 0);
+
+    let mut reader = resp.into_reader();
+    let mut bytes = Vec::with_capacity(total_bytes.unwrap_or(0) as usize);
+    let mut buf = [0u8; 65_536];
+    let mut downloaded: u64 = 0;
+    let mut last_tick = Instant::now();
+    let mut last_logged: u64 = 0;
+
+    loop {
+        let n = reader
+            .read(&mut buf)
+            .map_err(|e| format!("Stream read error: {e}"))?;
+        if n == 0 {
+            break;
+        }
+        bytes.extend_from_slice(&buf[..n]);
+        downloaded += n as u64;
+
+        let is_large = total_bytes.unwrap_or(downloaded) >= 256 * 1024;
+        if is_large
+            && (downloaded.saturating_sub(last_logged) >= 2 * 1024 * 1024
+                || last_tick.elapsed() >= Duration::from_secs(1))
+        {
+            match total_bytes {
+                Some(total) => {
+                    let pct = ((downloaded as f64 / total as f64) * 100.0).min(100.0) as u32;
+                    log(&format!(
+                        "[DOWNLOADING] {label}: {} / {} ({pct}%)",
+                        format_bytes(downloaded),
+                        format_bytes(total)
+                    ));
+                }
+                None => {
+                    log(&format!("[DOWNLOADING] {label}: {}", format_bytes(downloaded)));
+                }
+            }
+            last_tick = Instant::now();
+            last_logged = downloaded;
+        }
+    }
+
+    let final_size = format_bytes(downloaded);
+    log(&format!("[DOWNLOADING] {label} ({final_size})"));
     Ok(bytes)
 }
 
@@ -71,14 +150,14 @@ pub fn build_file_index<F: Fn(&str) + Sync>(
         if let Ok(raw) = fs::read_to_string(cache_file()) {
             if let Ok(cached) = serde_json::from_str::<RepoCache>(&raw) {
                 if cached.repos == sig && now.saturating_sub(cached.timestamp) < CACHE_TTL_SECS {
-                    log(&format!("Using cached repository index ({} entries indexed).", cached.index.len()));
+                    log(&format!("[INDEX] Using cached repository index ({} entries indexed).", cached.index.len()));
                     return Ok(cached.index);
                 }
             }
         }
     }
 
-    log(&format!("Indexing {} shader repositories in parallel via GitHub Trees API...", repos.len()));
+    log(&format!("[INDEX] Indexing {} shader repositories in parallel via GitHub Trees API...", repos.len()));
 
     #[derive(Deserialize)]
     struct TreeNode { path: String, #[serde(rename = "type")] kind: String }
@@ -135,7 +214,7 @@ pub fn build_file_index<F: Fn(&str) + Sync>(
         let _ = fs::write(cache_file(), json);
     }
 
-    log(&format!("Indexed {} shader/texture paths across {} repositories.\n", index.len(), ok_repos));
+    log(&format!("[INDEX] Indexed {} shader/texture paths across {} repositories.", index.len(), ok_repos));
     Ok(index)
 }
 
@@ -160,7 +239,8 @@ pub fn fetch_historical_version<F: Fn(&str)>(
 
     for c in commits.iter().skip(1) {
         let raw_url = make_raw_url(&entry.owner, &entry.repo, &c.sha, &entry.repo_path);
-        if let Ok(bytes) = http_get_bytes(&raw_url, token) {
+        let label = format!("{}@{}", basename(&entry.repo_path), &c.sha[..7.min(c.sha.len())]);
+        if let Ok(bytes) = http_get_bytes_with_progress(&raw_url, token, &label, 30, log) {
             let text = String::from_utf8_lossy(&bytes);
             let (score, _) = check_shader_compatibility(ini_keys, &text);
             if score >= 0.7 {
@@ -189,8 +269,8 @@ pub fn search_github_fallback<F: Fn(&str)>(filename: &str, token: &str, log: &F)
         #[derive(Deserialize)]
         struct SearchResp { items: Vec<SearchItem> }
 
-        let q = url_encode_segment(&format!("filename:{filename} path:Shaders"));
-        let url = format!("https://{}/search/code?q={}&per_page=8", API_HOST, q);
+        let q = url_encode_segment(&format!("filename:{filename}"));
+        let url = format!("https://{}/search/code?q={}&per_page=10", API_HOST, q);
         if let Ok(raw) = http_get_bytes(&url, token) {
             if let Ok(resp) = serde_json::from_slice::<SearchResp>(&raw) {
                 for it in resp.items {
@@ -259,3 +339,4 @@ pub fn search_github_fallback<F: Fn(&str)>(filename: &str, token: &str, log: &F)
 
     results
 }
+

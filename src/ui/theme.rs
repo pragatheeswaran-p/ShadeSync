@@ -15,7 +15,6 @@ pub struct Palette {
     pub muted: Color32,
     pub placeholder: Color32,
     pub accent: Color32,
-    pub accent_hover: Color32,
     pub tab_sync: Color32,
     pub tab_settings: Color32,
     pub success: Color32,
@@ -48,7 +47,6 @@ impl Palette {
                 muted: Color32::from_rgb(148, 163, 184),
                 placeholder: Color32::from_rgb(98, 114, 138),
                 accent: Color32::from_rgb(59, 130, 246),
-                accent_hover: Color32::from_rgb(37, 99, 235),
                 tab_sync: Color32::from_rgb(14, 165, 233),
                 tab_settings: Color32::from_rgb(139, 92, 246),
                 success: Color32::from_rgb(16, 185, 129),
@@ -78,7 +76,6 @@ impl Palette {
                 muted: Color32::from_rgb(100, 116, 139),
                 placeholder: Color32::from_rgb(148, 163, 184),
                 accent: Color32::from_rgb(37, 99, 235),
-                accent_hover: Color32::from_rgb(29, 78, 216),
                 tab_sync: Color32::from_rgb(2, 132, 199),
                 tab_settings: Color32::from_rgb(124, 58, 237),
                 success: Color32::from_rgb(5, 150, 105),
@@ -119,7 +116,6 @@ pub enum BtnIcon {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum BtnVariant {
-    Primary,
     Success,
     Info,
     Danger,
@@ -136,13 +132,12 @@ pub fn icon_button(
 ) -> bool {
     let sense = if enabled { Sense::click() } else { Sense::hover() };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
-    let is_solid = matches!(variant, BtnVariant::Primary | BtnVariant::Success);
+    let is_solid = variant == BtnVariant::Success;
 
     let bg = if !enabled {
         pal.input
     } else {
         match variant {
-            BtnVariant::Primary => if resp.hovered() { pal.accent_hover } else { pal.accent },
             BtnVariant::Success => if resp.hovered() { pal.success_hover } else { pal.success },
             BtnVariant::Info => if resp.hovered() { pal.accent } else { pal.info_bg },
             BtnVariant::Danger => if resp.hovered() { pal.danger } else { pal.danger_bg },
@@ -153,7 +148,7 @@ pub fn icon_button(
         Stroke::new(1.0_f32, pal.border)
     } else {
         match variant {
-            BtnVariant::Primary | BtnVariant::Success => Stroke::NONE,
+            BtnVariant::Success => Stroke::NONE,
             BtnVariant::Info => Stroke::new(1.0_f32, if resp.hovered() { pal.accent } else { pal.info_border }),
             BtnVariant::Danger => Stroke::new(1.0_f32, if resp.hovered() { pal.danger } else { pal.danger_border }),
         }

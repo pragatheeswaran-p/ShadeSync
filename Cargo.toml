@@ -1,6 +1,6 @@
 [package]
 name = "shadesync"
-version = "1.0.0"
+version = "1.1.1"
 edition = "2021"
 description = "ReShade & shader sync tool for Linux"
 
@@ -16,6 +16,17 @@ dirs = "5.0"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 resvg = { version = "0.44", default-features = false }
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.fast-release]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
 
 [profile.release]
 opt-level = "z"
