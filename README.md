@@ -1,19 +1,6 @@
-<table width="100%">
-  <tr>
-    <td width="1000">
-      <img src="assets/icon.svg" width="128" height="128" align="left" hspace="18" alt="ShadeSync Logo" />
-      <h3>ShadeSync</h3>
-      <p>A fast, pure-Rust ReShade and shader sync tool for Linux (desktop GUI and CLI).</p>
-      <div>
-        <img src="https://img.shields.io/badge/Rust_2021-0ea5e9?style=flat-square" alt="Rust_2021" />
-        <img src="https://img.shields.io/badge/Linux_Wayland_%26_X11-334155?style=flat-square" alt="Linux_Wayland_%26_X11" />
-        <img src="https://img.shields.io/badge/ReShade_Add--on_%26_Shaders-0d9488?style=flat-square" alt="ReShade_Add--on_%26_Shaders" />
-        <img src="https://img.shields.io/badge/GUI_%26_CLI-0284c7?style=flat-square" alt="GUI_%26_CLI" />
-        <img src="https://img.shields.io/badge/MIT_License-10b981?style=flat-square" alt="MIT_License" />
-      </div>
-    </td>
-  </tr>
-</table>
+<p>
+  <img src="assets/header.svg" width="100%" alt="ShadeSync" />
+</p>
 
 ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.ini`), installs the matching official ReShade Add-on DLL (`dxgi.dll`, `d3d9.dll`, `d3d8.dll`, `opengl32.dll`, or `ReShade64.dll`/`ReShade32.dll` for Vulkan) alongside `d3dcompiler_47.dll`, resolves and syncs only the exact shaders (`.fx`), headers (`.fxh`), and textures required across all `.ini` presets in the game directory, and outputs the ready-to-copy Steam or Lutris launch option.
 

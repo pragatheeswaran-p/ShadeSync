@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 164" width="100%">
+  <style>
+    .card { fill: #f3f6fa; stroke: #cbd5e1; }
+    .title { fill: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 34px; font-weight: 600; }
+    .sub { fill: #475569; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 15px; }
+    .pill-slate { fill: #e2e8f0; stroke: #cbd5e1; }
+    .txt-slate { fill: #334155; }
+    @media (prefers-color-scheme: dark) {
+      .card { fill: #161b24; stroke: #2e384a; }
+      .title { fill: #f3f6fb; }
+      .sub { fill: #94a3b8; }
+      .pill-slate { fill: #1c2638; stroke: #2e384a; }
+      .txt-slate { fill: #cbd5e1; }
+    }
+    .pill-txt { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 11.5px; font-weight: 600; }
+  </style>
+  <rect class="card" x="1" y="1" width="878" height="162" rx="12" stroke-width="1.5" />
+  <svg x="20" y="18" width="128" height="128" viewBox="0 0 128 128">
+    <defs>
+    <!-- ReShade Blue Screen Gradient -->
+    <linearGradient id="screenBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="55%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+
+    <!-- Color Wheel Arc Gradients -->
+    <linearGradient id="wheelTop" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ec4899"/>
+      <stop offset="35%" stop-color="#ef4444"/>
+      <stop offset="70%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+    <linearGradient id="wheelRight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#84cc16"/>
+      <stop offset="50%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="wheelBottom" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="55%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+
+    <filter id="panelShadow" x="-15%" y="-10%" width="140%" height="125%">
+      <feDropShadow dx="2" dy="2" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+
+    <linearGradient id="tuxBelly" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main Screen Frame (Matches ReShade Icon Aspect & Border) -->
+  <rect x="6" y="20" width="116" height="84" rx="6" fill="url(#screenBg)" stroke="#111827" stroke-width="3.5"/>
+
+  <!-- RGB Color-Wheel Ring -->
+  <g fill="none" stroke-width="14" stroke-linecap="butt">
+    <path d="M 41 76 A 27 27 0 0 1 88 49" stroke="url(#wheelTop)"/>
+    <path d="M 88 49 A 27 27 0 0 1 71 88" stroke="url(#wheelRight)"/>
+    <path d="M 71 88 A 27 27 0 0 1 41 76" stroke="url(#wheelBottom)"/>
+  </g>
+
+  <!-- Left ReShade Overlay Sidebar Window -->
+  <g filter="url(#panelShadow)">
+    <rect x="12" y="25" width="33" height="74" rx="2" fill="#1e2024"/>
+    <rect x="12" y="25" width="33" height="6" rx="1" fill="#3b5998"/>
+    <rect x="16" y="36" width="18" height="2.5" rx="1" fill="#60a5fa" opacity="0.85"/>
+    <rect x="16" y="42" width="24" height="2.5" rx="1" fill="#64748b" opacity="0.6"/>
+    <rect x="16" y="48" width="21" height="2.5" rx="1" fill="#34d399" opacity="0.85"/>
+    <rect x="16" y="54" width="25" height="2.5" rx="1" fill="#64748b" opacity="0.6"/>
+    <rect x="16" y="60" width="16" height="2.5" rx="1" fill="#f472b6" opacity="0.85"/>
+  </g>
+
+  <!-- Linux Tux Penguin Badge (Bottom Right) -->
+  <circle cx="98" cy="92" r="24" fill="#111622" stroke="#38bdf8" stroke-width="2.5"/>
+  <ellipse cx="98" cy="95" rx="11.5" ry="14.5" fill="#1e293b" stroke="#94a3b8" stroke-width="1.3"/>
+  <ellipse cx="98" cy="97.5" rx="7.5" ry="10" fill="url(#tuxBelly)"/>
+  <circle cx="94.5" cy="85.5" r="2.1" fill="#ffffff"/>
+  <circle cx="101.5" cy="85.5" r="2.1" fill="#ffffff"/>
+  <circle cx="95" cy="85.5" r="1" fill="#0f172a"/>
+  <circle cx="101" cy="85.5" r="1" fill="#0f172a"/>
+  <polygon points="94.5,89 101.5,89 98,92.5" fill="#f59e0b"/>
+  <ellipse cx="92.5" cy="108.5" rx="4.2" ry="2" fill="#f59e0b"/>
+  <ellipse cx="103.5" cy="108.5" rx="4.2" ry="2" fill="#f59e0b"/>
+  </svg>
+  <text class="title" x="172" y="54">ShadeSync</text>
+  <text class="sub" x="172" y="82">A fast, pure-Rust ReShade and shader sync tool for Linux (desktop GUI and CLI).</text>
+
+  <g transform="translate(172, 104)">
+    <rect x="0" y="0" width="46" height="24" rx="6" fill="#0ea5e9" fill-opacity="0.14" stroke="#0ea5e9" stroke-opacity="0.35" />
+    <text class="pill-txt" x="23" y="16" text-anchor="middle" fill="#0ea5e9">Rust</text>
+
+    <rect class="pill-slate" x="52" y="0" width="48" height="24" rx="6" />
+    <text class="pill-txt txt-slate" x="76" y="16" text-anchor="middle">Linux</text>
+
+    <rect class="pill-slate" x="106" y="0" width="64" height="24" rx="6" />
+    <text class="pill-txt txt-slate" x="138" y="16" text-anchor="middle">Wayland</text>
+
+    <rect class="pill-slate" x="176" y="0" width="38" height="24" rx="6" />
+    <text class="pill-txt txt-slate" x="195" y="16" text-anchor="middle">X11</text>
+
+    <rect x="220" y="0" width="66" height="24" rx="6" fill="#0d9488" fill-opacity="0.14" stroke="#0d9488" stroke-opacity="0.35" />
+    <text class="pill-txt" x="253" y="16" text-anchor="middle" fill="#0d9488">ReShade</text>
+
+    <rect x="292" y="0" width="64" height="24" rx="6" fill="#0d9488" fill-opacity="0.14" stroke="#0d9488" stroke-opacity="0.35" />
+    <text class="pill-txt" x="324" y="16" text-anchor="middle" fill="#0d9488">Shaders</text>
+
+    <rect x="362" y="0" width="66" height="24" rx="6" fill="#0d9488" fill-opacity="0.14" stroke="#0d9488" stroke-opacity="0.35" />
+    <text class="pill-txt" x="395" y="16" text-anchor="middle" fill="#0d9488">Textures</text>
+
+    <rect x="434" y="0" width="40" height="24" rx="6" fill="#0d9488" fill-opacity="0.14" stroke="#0d9488" stroke-opacity="0.35" />
+    <text class="pill-txt" x="454" y="16" text-anchor="middle" fill="#0d9488">DLL</text>
+
+    <rect x="480" y="0" width="38" height="24" rx="6" fill="#0ea5e9" fill-opacity="0.14" stroke="#0ea5e9" stroke-opacity="0.35" />
+    <text class="pill-txt" x="499" y="16" text-anchor="middle" fill="#0ea5e9">GUI</text>
+
+    <rect x="524" y="0" width="36" height="24" rx="6" fill="#0ea5e9" fill-opacity="0.14" stroke="#0ea5e9" stroke-opacity="0.35" />
+    <text class="pill-txt" x="542" y="16" text-anchor="middle" fill="#0ea5e9">CLI</text>
+
+    <rect class="pill-slate" x="566" y="0" width="82" height="24" rx="6" />
+    <text class="pill-txt txt-slate" x="607" y="16" text-anchor="middle">MIT License</text>
+  </g>
+</svg>
