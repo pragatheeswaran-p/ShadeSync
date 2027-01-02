@@ -3,7 +3,7 @@ use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, FontId, Margin, Pos2, Rect, Rounding,
     Sense, Stroke, TextStyle, Vec2,
 };
-use std::{fs, process::Command};
+use std::process::Command;
 
 pub struct Palette {
     pub bg: Color32,
@@ -221,119 +221,47 @@ pub fn icon_button(
     enabled && resp.clicked()
 }
 
-fn resolve_font_bytes(patterns: &[&str], fallback_paths: &[&str]) -> Option<Vec<u8>> {
-    for pat in patterns {
-        if let Ok(out) = Command::new("fc-match")
-            .args(["-f", "%{file}", pat])
-            .output()
-        {
-            if out.status.success() {
-                let path = String::from_utf8_lossy(&out.stdout).trim().to_string();
-                if (path.ends_with(".ttf") || path.ends_with(".otf")) && !path.is_empty() {
-                    if let Ok(bytes) = fs::read(&path) {
-                        return Some(bytes);
-                    }
-                }
-            }
-        }
-    }
-    for path in fallback_paths {
-        if let Ok(bytes) = fs::read(path) {
-            return Some(bytes);
-        }
-    }
-    None
-}
-
 pub fn configure_fonts_and_style(ctx: &egui::Context) {
-    let mut fonts = FontDefinitions::default();
+    let mut fonts = FontDefinitions::empty();
 
-    if let Some(bytes) = resolve_font_bytes(
-        &[
-            "Inter:weight=regular",
-            "Adwaita Sans:weight=regular",
-            "Cantarell:weight=regular",
-            "IBM Plex Sans:weight=regular",
-            "Noto Sans:weight=regular",
-            "sans-serif:weight=regular",
-        ],
-        &[
-            "/usr/share/fonts/inter/Inter-Regular.ttf",
-            "/usr/share/fonts/TTF/Inter-Regular.ttf",
-            "/usr/share/fonts/cantarell/Cantarell-Regular.otf",
-            "/usr/share/fonts/noto/NotoSans-Regular.ttf",
-            "/usr/share/fonts/TTF/NotoSans-Regular.ttf",
-            "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
-            "/usr/share/fonts/TTF/DejaVuSans.ttf",
-        ],
-    ) {
-        fonts.font_data.insert("sys_sans".into(), FontData::from_owned(bytes));
-        if let Some(fam) = fonts.families.get_mut(&FontFamily::Proportional) {
-            fam.insert(0, "sys_sans".into());
-        }
-    }
+    fonts.font_data.insert(
+        "inter_reg".into(),
+        FontData::from_static(include_bytes!("../../assets/fonts/Inter-Regular.ttf")),
+    );
+    fonts.font_data.insert(
+        "inter_semi".into(),
+        FontData::from_static(include_bytes!("../../assets/fonts/Inter-SemiBold.ttf")),
+    );
+    fonts.font_data.insert(
+        "jb_mono".into(),
+        FontData::from_static(include_bytes!("../../assets/fonts/JetBrainsMono-Regular.ttf")),
+    );
 
-    let mut bold_list = Vec::new();
-    if let Some(bytes) = resolve_font_bytes(
-        &[
-            "Inter:weight=bold",
-            "Inter:weight=semibold",
-            "Adwaita Sans:weight=bold",
-            "Cantarell:weight=bold",
-            "IBM Plex Sans:weight=bold",
-            "Noto Sans:weight=bold",
-            "sans-serif:weight=bold",
-        ],
-        &[
-            "/usr/share/fonts/inter/Inter-SemiBold.ttf",
-            "/usr/share/fonts/inter/Inter-Bold.ttf",
-            "/usr/share/fonts/TTF/Inter-Bold.ttf",
-            "/usr/share/fonts/cantarell/Cantarell-Bold.otf",
-            "/usr/share/fonts/noto/NotoSans-Bold.ttf",
-            "/usr/share/fonts/TTF/NotoSans-Bold.ttf",
-            "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
-            "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
-        ],
-    ) {
-        fonts.font_data.insert("sys_bold_font".into(), FontData::from_owned(bytes));
-        bold_list.push("sys_bold_font".into());
-    }
-    if let Some(prop) = fonts.families.get(&FontFamily::Proportional) {
-        bold_list.extend(prop.clone());
-    }
-    fonts.families.insert(bold_family(), bold_list);
-
-    if let Some(bytes) = resolve_font_bytes(
-        &[
-            "JetBrains Mono:weight=regular",
-            "Fira Code:weight=regular",
-            "Cascadia Code:weight=regular",
-            "IBM Plex Mono:weight=regular",
-            "Ubuntu Mono:weight=regular",
-            "Noto Sans Mono:weight=regular",
-            "monospace:weight=regular",
-        ],
-        &[
-            "/usr/share/fonts/TTF/JetBrainsMono-Regular.ttf",
-            "/usr/share/fonts/jetbrains-mono/JetBrainsMono-Regular.ttf",
-            "/usr/share/fonts/TTF/FiraCode-Regular.ttf",
-            "/usr/share/fonts/noto/NotoSansMono-Regular.ttf",
-            "/usr/share/fonts/TTF/NotoSansMono-Regular.ttf",
-        ],
-    ) {
-        fonts.font_data.insert("sys_mono".into(), FontData::from_owned(bytes));
-        if let Some(fam) = fonts.families.get_mut(&FontFamily::Monospace) {
-            fam.insert(0, "sys_mono".into());
-        }
-    }
+    fonts.families.insert(
+        FontFamily::Proportional,
+        vec!["inter_reg".into()],
+    );
+    fonts.families.insert(
+        bold_family(),
+        vec!["inter_semi".into(), "inter_reg".into()],
+    );
+    fonts.families.insert(
+        FontFamily::Monospace,
+        vec!["jb_mono".into()],
+    );
 
     ctx.set_fonts(fonts);
+
+    ctx.tessellation_options_mut(|opts| {
+        opts.feathering = true;
+        opts.feathering_size_in_pixels = 0.75;
+    });
 
     let mut style = (*ctx.style()).clone();
     style.text_styles.insert(TextStyle::Body, FontId::new(13.5, FontFamily::Proportional));
     style.text_styles.insert(TextStyle::Button, FontId::new(13.0, FontFamily::Proportional));
     style.text_styles.insert(TextStyle::Small, FontId::new(11.5, FontFamily::Proportional));
-    style.text_styles.insert(TextStyle::Monospace, FontId::new(12.2, FontFamily::Monospace));
+    style.text_styles.insert(TextStyle::Monospace, FontId::new(12.0, FontFamily::Monospace));
     style.spacing.button_padding = Vec2::new(12.0, 6.0);
     style.spacing.item_spacing = Vec2::new(10.0, 10.0);
     ctx.set_style(style);
@@ -420,7 +348,7 @@ pub fn normalize_svg(svg_str: &str) -> String {
 }
 
 pub fn render_best_icon_rgba(_svg_str: &str, size: u32) -> (Vec<u8>, u32, u32) {
-    use resvg::tiny_skia::*;
+    use tiny_skia::*;
     let mut pm = Pixmap::new(size, size).unwrap();
     let sc = size as f32 / 128.0;
     let tf = Transform::from_scale(sc, sc);
@@ -534,7 +462,7 @@ pub fn render_best_icon_rgba(_svg_str: &str, size: u32) -> (Vec<u8>, u32, u32) {
 
 pub fn render_best_icon_png(svg_str: &str, size: u32) -> Option<Vec<u8>> {
     let (rgba, w, h) = render_best_icon_rgba(svg_str, size);
-    let mut pixmap = resvg::tiny_skia::Pixmap::new(w, h)?;
+    let mut pixmap = tiny_skia::Pixmap::new(w, h)?;
     pixmap.data_mut().copy_from_slice(&rgba);
     pixmap.encode_png().ok()
 }

@@ -1,6 +1,6 @@
 [package]
 name = "shadesync"
-version = "1.1.1"
+version = "1.1.2"
 edition = "2021"
 description = "ReShade & shader sync tool for Linux"
 
@@ -14,7 +14,7 @@ regex = { version = "1.11", default-features = false, features = ["std", "perf",
 rayon = "1.10"
 dirs = "5.0"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
-resvg = { version = "0.44", default-features = false }
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "simd", "png-format"] }
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
 
 [profile.dev]

@@ -383,8 +383,9 @@ pub fn render_fetcher_tab(
                 pal.input,
                 Stroke::new(1.0_f32, pal.border),
             );
+
             if busy {
-                ctx.request_repaint();
+                ctx.request_repaint_after(Duration::from_millis(16));
                 if let Some(ref prog) = prog_snapshot {
                     if let Some(frac) = prog.fraction {
                         let fill_w = track_rect.width() * frac.clamp(0.02, 1.0);
@@ -424,6 +425,9 @@ pub fn render_fetcher_tab(
                 }
             } else if let Some(done_at) = state.last_action_time {
                 let elapsed = (now - done_at).max(0.0) as f32;
+                if elapsed < 0.45 {
+                    ctx.request_repaint_after(Duration::from_millis(16));
+                }
                 let fill_t = (elapsed / 0.45).min(1.0);
                 let eased = 1.0 - (1.0 - fill_t).powi(3);
                 let fill_w = track_rect.width() * eased;

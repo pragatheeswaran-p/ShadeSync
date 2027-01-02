@@ -14,9 +14,18 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
     thread,
-    time::{Duration, Instant},
 };
 use theme::{apply_visuals, configure_fonts_and_style, load_best_icon_texture, Palette};
+
+const MAX_LOG_LINES: usize = 500;
+
+fn append_bounded_log(guard: &mut Vec<String>, line: String) {
+    if guard.len() >= MAX_LOG_LINES {
+        let excess = guard.len() - (MAX_LOG_LINES - 1);
+        guard.drain(0..excess);
+    }
+    guard.push(line);
+}
 
 fn push_smart_log(
     logs: &Arc<Mutex<Vec<String>>>,
@@ -60,7 +69,7 @@ fn push_smart_log(
             if same_stream {
                 *guard.last_mut().unwrap() = line.to_string();
             } else {
-                guard.push(line.to_string());
+                append_bounded_log(&mut guard, line.to_string());
             }
             return;
         } else {
@@ -72,12 +81,13 @@ fn push_smart_log(
                     return;
                 }
             }
-            guard.push(line.to_string());
+            append_bounded_log(&mut guard, line.to_string());
             return;
         }
     }
 
-    logs.lock().unwrap().push(line.to_string());
+    let mut guard = logs.lock().unwrap();
+    append_bounded_log(&mut guard, line.to_string());
 }
 
 #[derive(Clone, Copy)]
@@ -132,68 +142,6 @@ fn draw_window_button(ui: &mut egui::Ui, pal: &Palette, kind: WinBtnKind, is_max
     resp.clicked()
 }
 
-pub struct SplashApp {
-    until: Instant,
-    icon_texture: egui::TextureHandle,
-}
-
-impl SplashApp {
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let settings = load_settings();
-        configure_fonts_and_style(&cc.egui_ctx);
-        apply_visuals(&cc.egui_ctx, settings.theme);
-        let icon_texture = load_best_icon_texture(&cc.egui_ctx, ICON_SVG, 96);
-        Self {
-            until: Instant::now() + Duration::from_millis(650),
-            icon_texture,
-        }
-    }
-}
-
-impl eframe::App for SplashApp {
-    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
-        [0.0, 0.0, 0.0, 0.0]
-    }
-
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        if Instant::now() >= self.until {
-            ctx.send_viewport_cmd(ViewportCommand::Close);
-            return;
-        }
-        ctx.request_repaint();
-        let pal = Palette::from_dark(ctx.style().visuals.dark_mode);
-        let screen = ctx.screen_rect().shrink(1.0);
-
-        egui::CentralPanel::default()
-            .frame(egui::Frame::none().fill(Color32::TRANSPARENT).inner_margin(Margin::same(18.0)))
-            .show(ctx, |ui| {
-                ui.painter().rect(
-                    screen,
-                    Rounding::same(14.0),
-                    pal.surface,
-                    Stroke::new(1.0_f32, pal.border),
-                );
-                ui.vertical_centered(|ui| {
-                    ui.add_space(10.0);
-                    ui.image((self.icon_texture.id(), Vec2::splat(92.0)));
-                    ui.add_space(10.0);
-                    ui.label(
-                        RichText::new("ShadeSync")
-                            .size(18.0)
-                            .family(theme::bold_family())
-                            .color(pal.text),
-                    );
-                    ui.add_space(2.0);
-                    ui.label(
-                        RichText::new("Initializing ReShade & shader resolver...")
-                            .size(12.5)
-                            .color(pal.muted),
-                    );
-                });
-            });
-    }
-}
-
 #[derive(PartialEq, Eq, Clone, Copy)]
 enum Tab {
     Sync,
@@ -218,7 +166,7 @@ impl ShadeSyncApp {
         let settings = load_settings();
         configure_fonts_and_style(&cc.egui_ctx);
         apply_visuals(&cc.egui_ctx, settings.theme);
-        let icon_texture = load_best_icon_texture(&cc.egui_ctx, ICON_SVG, 96);
+        let icon_texture = load_best_icon_texture(&cc.egui_ctx, ICON_SVG, 64);
 
         let default_out = std::env::current_dir()
             .unwrap_or_default()
@@ -367,10 +315,16 @@ impl ShadeSyncApp {
         let update = self.fetcher.update_existing;
         let install_dll = self.fetcher.install_reshade_dll;
 
-        logs.lock().unwrap().push(format!(
-            "=== Processing: {} ===",
-            target.file_name().unwrap_or_default().to_string_lossy()
-        ));
+        {
+            let mut guard = logs.lock().unwrap();
+            append_bounded_log(
+                &mut guard,
+                format!(
+                    "=== Processing: {} ===",
+                    target.file_name().unwrap_or_default().to_string_lossy()
+                ),
+            );
+        }
 
         thread::spawn(move || {
             let log_fn = |line: &str| {
@@ -416,10 +370,16 @@ impl ShadeSyncApp {
         let prog_slot = Arc::clone(&self.fetcher.active_progress);
         let done = Arc::clone(&self.progress_done);
 
-        logs.lock().unwrap().push(format!(
-            "=== Removing ReShade: {} ===",
-            target.file_name().unwrap_or_default().to_string_lossy()
-        ));
+        {
+            let mut guard = logs.lock().unwrap();
+            append_bounded_log(
+                &mut guard,
+                format!(
+                    "=== Removing ReShade: {} ===",
+                    target.file_name().unwrap_or_default().to_string_lossy()
+                ),
+            );
+        }
 
         thread::spawn(move || {
             let log_fn = |line: &str| {
@@ -546,7 +506,7 @@ impl eframe::App for ShadeSyncApp {
                             .inner_margin(Margin::same(3.0))
                             .show(ui, |ui| {
                                 ui.spacing_mut().item_spacing.x = 3.0;
-                                for (t, label, tab_col) in vec![
+                                for (t, label, tab_col) in [
                                     (Tab::Settings, "Settings", pal.tab_settings),
                                     (Tab::Sync, "Sync", pal.tab_sync),
                                 ] {
