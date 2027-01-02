@@ -4,7 +4,7 @@
 
 ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.ini`), installs the matching official ReShade Add-on DLL (`dxgi.dll`, `d3d9.dll`, `d3d8.dll`, `opengl32.dll`, or `ReShade64.dll`/`ReShade32.dll` for Vulkan) alongside `d3dcompiler_47.dll`, resolves and syncs only the exact shaders (`.fx`), headers (`.fxh`), and textures required across all `.ini` presets in the game directory, and outputs the ready-to-copy Steam or Lutris launch option.
 
-## Screenshots
+<p><img src="assets/banners/screenshots.svg" width="100%" alt="Screenshots" /></p>
 
 <div style="background-color: rgba(128, 128, 128, 0.08); border: 1px solid rgba(128, 128, 128, 0.25); border-radius: 12px; padding: 14px; margin-bottom: 18px; text-align: center;">
   <div style="margin-bottom: 10px;">
@@ -17,15 +17,15 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
   </div>
 </div>
 
-## Features
+<p><img src="assets/banners/features.svg" width="100%" alt="Features" /></p>
 
-- `BIN` Automatic game executable detection: Inspects the PE binary (<code>32-bit</code> vs <code>64-bit</code>, <code>Direct3D 8/9/10/11/12</code>, <code>OpenGL</code>, <code>Vulkan</code>, and Unreal Engine <code>*-Shipping.exe</code> subfolders), extracts <code>ReShade32.dll</code> or <code>ReShade64.dll</code> from the latest official ReShade Add-on release, renames it to the required hook DLL, bundles <code>d3dcompiler_47.dll</code>, generates <code>ReShade.ini</code>, and prints the ready-to-copy <code>WINEDLLOVERRIDES</code> or <code>ENABLE_VK_LAYER_reshade=1</code> launch command.
-- `INI` Multi-preset directory sync and clean removal: Scans every <code>.ini</code> preset in the game binary's directory and populates a clean <code>reshade-shaders/</code> folder with only the required shaders and textures, or cleanly removes ReShade DLLs, <code>ReShade.ini</code>, logs, and <code>reshade-shaders/</code> while keeping original <code>.ini</code> presets intact.
-- `UI` Pure-Rust native desktop interface (<code>egui</code> / <code>eframe</code>): GPU-accelerated window with live Auto, Light, and Dark themes, embedded <code>Inter</code> and <code>JetBrains Mono</code> typography, native Wayland and X11 drag-and-drop, and zero GTK, Qt, or WebView dependencies.
-- `IDX` Parallel repository indexing: Uses <code>rayon</code> to index 34 ReShade shader repositories concurrently in under a second, cached locally for 24 hours.
-- `FIND` Legacy alias migration, commit history fallback, and GitHub search: Maps renamed shaders (such as <code>qUINT_mxao.fx</code> to <code>iMMERSE_MXAO.fx</code>) into <code>&lt;Preset&gt;_migrated.ini</code>, restores compatible historical commits when INI sliders mismatch, and searches GitHub for unlisted or renamed shaders.
+- <img src="https://img.shields.io/badge/BIN-0ea5e9?style=flat-square" alt="BIN" /> Automatic game executable detection: Inspects the PE binary (<code>32-bit</code> vs <code>64-bit</code>, <code>Direct3D 8/9/10/11/12</code>, <code>OpenGL</code>, <code>Vulkan</code>, and Unreal Engine <code>*-Shipping.exe</code> subfolders), extracts <code>ReShade32.dll</code> or <code>ReShade64.dll</code> from the latest official ReShade Add-on release, renames it to the required hook DLL, bundles <code>d3dcompiler_47.dll</code>, generates <code>ReShade.ini</code>, and prints the ready-to-copy <code>WINEDLLOVERRIDES</code> or <code>ENABLE_VK_LAYER_reshade=1</code> launch command.
+- <img src="https://img.shields.io/badge/INI-0284c7?style=flat-square" alt="INI" /> Multi-preset directory sync and clean removal: Scans every <code>.ini</code> preset in the game binary's directory and populates a clean <code>reshade-shaders/</code> folder with only the required shaders and textures, or cleanly removes ReShade DLLs, <code>ReShade.ini</code>, logs, and <code>reshade-shaders/</code> while keeping original <code>.ini</code> presets intact.
+- <img src="https://img.shields.io/badge/UI-10b981?style=flat-square" alt="UI" /> Pure-Rust native desktop interface (<code>egui</code> / <code>eframe</code>): GPU-accelerated window with live Auto, Light, and Dark themes, embedded <code>Inter</code> and <code>JetBrains Mono</code> typography, native Wayland and X11 drag-and-drop, and zero GTK, Qt, or WebView dependencies.
+- <img src="https://img.shields.io/badge/IDX-0ea5e9?style=flat-square" alt="IDX" /> Parallel repository indexing: Uses <code>rayon</code> to index 34 ReShade shader repositories concurrently in under a second, cached locally for 24 hours.
+- <img src="https://img.shields.io/badge/FIND-d97706?style=flat-square" alt="FIND" /> Legacy alias migration, commit history fallback, and GitHub search: Maps renamed shaders (such as <code>qUINT_mxao.fx</code> to <code>iMMERSE_MXAO.fx</code>) into <code>&lt;Preset&gt;_migrated.ini</code>, restores compatible historical commits when INI sliders mismatch, and searches GitHub for unlisted or renamed shaders.
 
-## Installation and Quick Start
+<p><img src="assets/banners/installation-and-quick-start.svg" width="100%" alt="Installation and Quick Start" /></p>
 
 ### 1. Run or Install the Binary
 
@@ -45,7 +45,7 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
 3. Click Sync (or Remove ReShade to uninstall ReShade DLLs and synced shaders while keeping your presets).
 4. Copy the displayed <code>WINEDLLOVERRIDES="..." %command%</code> (or <code>ENABLE_VK_LAYER_reshade=1 ...</code> for Vulkan) string into Steam (Game Properties -> Launch Options) or Lutris.
 
-## CLI Usage
+<p><img src="assets/banners/cli-usage.svg" width="100%" alt="CLI Usage" /></p>
 
     # Analyze Game.exe, install ReShade Add-on DLL + d3dcompiler_47.dll, and sync all .ini presets
     shadesync /path/to/Game.exe
@@ -69,7 +69,7 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
     shadesync --install
     shadesync --uninstall
 
-## Building from Source
+<p><img src="assets/banners/building-from-source.svg" width="100%" alt="Building from Source" /></p>
 
 ### Prerequisites
 
@@ -89,7 +89,7 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
     # Clean target/ and dist/
     ./build.sh --clean
 
-## Project Structure
+<p><img src="assets/banners/project-structure.svg" width="100%" alt="Project Structure" /></p>
 
     shadesync/
     ├── Cargo.toml               # Rust dependencies & size-optimized LTO release profile
@@ -114,21 +114,21 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
             ├── fetcher_tab.rs   # Drag-and-drop card, EXE/INI picker, colored log & action bar
             └── settings_tab.rs  # Auto/Light/Dark pills, menu installer, GitHub token & repo list
 
-## Credits
+<p><img src="assets/banners/credits.svg" width="100%" alt="Credits" /></p>
 
 ShadeSync fetches upstream shaders directly from their official GitHub repositories and official ReShade Add-on binaries from [reshade.me](https://reshade.me). Full credit goes to crosire and all shader authors:
 
-- `REPO` Core and Legacy: [crosire/reshade-shaders](https://github.com) (<code>slim</code> and <code>legacy</code>), [CeeJayDK/SweetFX](https://github.com)
-- `REPO` Marty McFly: [martymcmodding/qUINT](https://github.com), [martymcmodding/iMMERSE](https://github.com), [martymcmodding/METEOR](https://github.com)
-- `REPO` Post-Processing and Color Grading: [prod80/prod80-ReShade-Repository](https://github.com), [FransBouma/OtisFX](https://github.com), [BlueSkyDefender/AstrayFX](https://github.com), [BlueSkyDefender/Depth3D](https://github.com), [Fubaxiusz/fubax-shaders](https://github.com), [luluco250/FXShaders](https://github.com), [Daodan317081/reshade-shaders](https://github.com), [brussell1/Shaders](https://github.com), [originalnicodr/CorgiFX](https://github.com), [LordKobra/CobraFX](https://github.com), [LordOfLunacy/Insane-Shaders](https://github.com), [AlucardDH/dh-reshade-shaders](https://github.com), [vortigern11/vort_Shaders](https://github.com), [mj-ehsan/NiceGuy-Shaders](https://github.com), [rj200/Glamarye_Fast_Effects_for_ReShade](https://github.com), [Heathen/Pirate-Shaders](https://github.com), [IAmTreyM/SHADERDECK](https://github.com), [Zenteon/ZN_FX](https://github.com), [Zenteon/QuarkFX](https://github.com), [papadanku/CShade](https://github.com), [smolbbsoop/smolbbsoopshaders](https://github.com), [AlexTuduran/FGFX](https://github.com), [BarbatosAWLS/Reshade-Shaders](https://github.com)
-- `REPO` HDR, Retro, and Community Packs: [EndlesslyFlowering/ReShade_HDR_shaders](https://github.com), [Filoppi/PumboAutoHDR](https://github.com), [Matsilagi/RSRetroArch](https://github.com), [akgunter/crt-royale-reshade](https://github.com), [Mortalitas/GShade-Shaders](https://github.com)
+- <img src="https://img.shields.io/badge/REPO-0d9488?style=flat-square" alt="REPO" /> Core and Legacy: [crosire/reshade-shaders](https://github.com) (<code>slim</code> and <code>legacy</code>), [CeeJayDK/SweetFX](https://github.com)
+- <img src="https://img.shields.io/badge/REPO-0d9488?style=flat-square" alt="REPO" /> Marty McFly: [martymcmodding/qUINT](https://github.com), [martymcmodding/iMMERSE](https://github.com), [martymcmodding/METEOR](https://github.com)
+- <img src="https://img.shields.io/badge/REPO-0d9488?style=flat-square" alt="REPO" /> Post-Processing and Color Grading: [prod80/prod80-ReShade-Repository](https://github.com), [FransBouma/OtisFX](https://github.com), [BlueSkyDefender/AstrayFX](https://github.com), [BlueSkyDefender/Depth3D](https://github.com), [Fubaxiusz/fubax-shaders](https://github.com), [luluco250/FXShaders](https://github.com), [Daodan317081/reshade-shaders](https://github.com), [brussell1/Shaders](https://github.com), [originalnicodr/CorgiFX](https://github.com), [LordKobra/CobraFX](https://github.com), [LordOfLunacy/Insane-Shaders](https://github.com), [AlucardDH/dh-reshade-shaders](https://github.com), [vortigern11/vort_Shaders](https://github.com), [mj-ehsan/NiceGuy-Shaders](https://github.com), [rj200/Glamarye_Fast_Effects_for_ReShade](https://github.com), [Heathen/Pirate-Shaders](https://github.com), [IAmTreyM/SHADERDECK](https://github.com), [Zenteon/ZN_FX](https://github.com), [Zenteon/QuarkFX](https://github.com), [papadanku/CShade](https://github.com), [smolbbsoop/smolbbsoopshaders](https://github.com), [AlexTuduran/FGFX](https://github.com), [BarbatosAWLS/Reshade-Shaders](https://github.com)
+- <img src="https://img.shields.io/badge/REPO-0d9488?style=flat-square" alt="REPO" /> HDR, Retro, and Community Packs: [EndlesslyFlowering/ReShade_HDR_shaders](https://github.com), [Filoppi/PumboAutoHDR](https://github.com), [Matsilagi/RSRetroArch](https://github.com), [akgunter/crt-royale-reshade](https://github.com), [Mortalitas/GShade-Shaders](https://github.com)
 
 Typography uses Inter by Rasmus Andersson and JetBrains Mono by JetBrains under the SIL Open Font License 1.1.
 
-## License
+<p><img src="assets/banners/license.svg" width="100%" alt="License" /></p>
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
-## Disclaimer
+<p><img src="assets/banners/disclaimer.svg" width="100%" alt="Disclaimer" /></p>
 
 > AI-Generated Code Notice: This project—including its Rust backend, `egui` / `eframe` desktop user interface, CLI implementation, build script, vector SVG icon, and documentation—was created with the assistance of Artificial Intelligence. While tested for functionality and safety, users should review the source code before running it in critical environments. This is an independent community tool and is not affiliated with, endorsed by, or maintained by crosire or the official ReShade project.
