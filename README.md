@@ -16,6 +16,7 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
     <img src="screenshots/ShadeSync_04.png" width="48%" alt="ShadeSync Screenshot 4" style="border-radius: 8px; margin-left: 1%;" />
   </div>
 </div>
+<br />
 
 <p><img src="assets/banners/features.svg" width="100%" alt="Features" /></p>
 
@@ -27,7 +28,7 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
 
 <p><img src="assets/banners/installation-and-quick-start.svg" width="100%" alt="Installation and Quick Start" /></p>
 
-### 1. Run or Install the Binary
+<p><img src="assets/banners/sub-1-run-or-install-the-binary.svg" width="100%" alt="1. Run or Install the Binary" /></p>
 
     sha256sum -c shadesync-linux-x86_64.sha256
     chmod +x shadesync-linux-x86_64
@@ -38,7 +39,7 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
     # Optional: Install to ~/.local/bin/shadesync and add to your Linux Application Menu
     ./shadesync-linux-x86_64 --install
 
-### 2. Sync or Remove ReShade
+<p><img src="assets/banners/sub-2-sync-or-remove-reshade.svg" width="100%" alt="2. Sync or Remove ReShade" /></p>
 
 1. Open ShadeSync from your application menu or terminal.
 2. Drag and drop your game's <code>.exe</code> (or a preset <code>.ini</code>) anywhere in the window.
@@ -71,12 +72,12 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
 
 <p><img src="assets/banners/building-from-source.svg" width="100%" alt="Building from Source" /></p>
 
-### Prerequisites
+<p><img src="assets/banners/sub-prerequisites.svg" width="100%" alt="Prerequisites" /></p>
 
 - Rust toolchain (<code>rustc</code> and <code>cargo</code> 1.75+)
 - Standard Linux C linker and OpenGL/Wayland/X11 development headers (<code>libxkbcommon</code>, <code>libwayland</code>, <code>libGL</code>)
 
-### Build Commands
+<p><img src="assets/banners/sub-build-commands.svg" width="100%" alt="Build Commands" /></p>
 
     chmod +x build.sh
 
