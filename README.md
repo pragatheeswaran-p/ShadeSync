@@ -3,10 +3,9 @@
     <td width="1000">
       <img src="assets/icon.svg" width="128" height="128" align="left" hspace="18" alt="ShadeSync Logo" />
       <div>
-        <font size="6"><b>ShadeSync</b></font><br />
-        <sub>A fast, pure-Rust ReShade and shader sync tool for Linux (desktop GUI and CLI).</sub>
+        <font size="7"><b>ShadeSync</b></font><br />
+        A fast, pure-Rust ReShade and shader sync tool for Linux (desktop GUI and CLI).
       </div>
-      <br />
       <div>
         <img src="https://img.shields.io/badge/Rust_2021-0ea5e9?style=flat-square" alt="Rust_2021" />
         <img src="https://img.shields.io/badge/Linux_Wayland_%26_X11-334155?style=flat-square" alt="Linux_Wayland_%26_X11" />
