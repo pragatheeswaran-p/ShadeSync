@@ -1,16 +1,13 @@
 <div>
-  <img src="assets/icon.svg" width="128" height="128" align="left" hspace="20" alt="ShadeSync Logo" />
+  <img src="assets/icon.svg" width="120" height="120" align="left" hspace="20" alt="ShadeSync Logo" />
   <h1>ShadeSync</h1>
   <p>A fast, pure-Rust ReShade and shader sync tool for Linux (desktop GUI and CLI).</p>
   <p>
-    <img src="https://shields.ioRust-0ea5e9?style=flat-square" alt="Rust" />
-    <img src="https://shields.ioLinux-475569?style=flat-square" alt="Linux" />
-    <img src="https://shields.ioWayland_%26_X11-475569?style=flat-square" alt="Wayland_%26_X11" />
-    <img src="https://shields.ioReShade-0d9488?style=flat-square" alt="ReShade" />
-    <img src="https://shields.ioShaders_%26_Textures-0d9488?style=flat-square" alt="Shaders_%26_Textures" />
-    <img src="https://shields.ioDLL-0d9488?style=flat-square" alt="DLL" />
-    <img src="https://shields.ioGUI_%26_CLI-0ea5e9?style=flat-square" alt="GUI_%26_CLI" />
-    <img src="https://shields.ioLicense-MIT-10b981?style=flat-square" alt="License-MIT" />
+    <img src="https://img.shields.io/badge/Rust-2021-0ea5e9?style=flat-square" alt="Rust-2021" />
+    <img src="https://img.shields.io/badge/Linux-Wayland_%26_X11-475569?style=flat-square" alt="Linux-Wayland_%26_X11" />
+    <img src="https://img.shields.io/badge/ReShade-Add--on_%26_Shaders-0d9488?style=flat-square" alt="ReShade-Add--on_%26_Shaders" />
+    <img src="https://img.shields.io/badge/UI-GUI_%26_CLI-0ea5e9?style=flat-square" alt="UI-GUI_%26_CLI" />
+    <img src="https://img.shields.io/badge/License-MIT-10b981?style=flat-square" alt="License-MIT" />
   </p>
 </div>
 <br clear="left" />
