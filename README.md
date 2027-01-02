@@ -1,17 +1,17 @@
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/header-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/header-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/header-ipad.svg" />
-  <img src="docs/readme/header.svg" width="100%" alt="ShadeSync" />
+  <source media="(max-width: 480px)" srcset="docs/readme/header-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/header-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/header-ipad.svg?v=2" />
+  <img src="docs/readme/header.svg?v=2" width="100%" alt="ShadeSync" />
 </picture>
 
 ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.ini`), installs the matching official ReShade Add-on DLL (`dxgi.dll`, `d3d9.dll`, `d3d8.dll`, `opengl32.dll`, or `ReShade64.dll`/`ReShade32.dll` for Vulkan) alongside `d3dcompiler_47.dll`, resolves and syncs only the exact shaders (`.fx`), headers (`.fxh`), and textures required across all `.ini` presets in the game directory, and outputs the ready-to-copy Steam or Lutris launch option.
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/screenshots-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/screenshots-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/screenshots-ipad.svg" />
-  <img src="docs/readme/banners/screenshots.svg" width="100%" alt="Screenshots" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/screenshots-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/screenshots-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/screenshots-ipad.svg?v=2" />
+  <img src="docs/readme/banners/screenshots.svg?v=2" width="100%" alt="Screenshots" />
 </picture>
 
 <div align="center">
@@ -27,10 +27,10 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
 <br />
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/features-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/features-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/features-ipad.svg" />
-  <img src="docs/readme/banners/features.svg" width="100%" alt="Features" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/features-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/features-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/features-ipad.svg?v=2" />
+  <img src="docs/readme/banners/features.svg?v=2" width="100%" alt="Features" />
 </picture>
 
 - <img src="https://img.shields.io/badge/BIN-0ea5e9?style=flat-square" alt="BIN" /> Automatic game executable detection: Inspects the PE binary (`32-bit` vs `64-bit`, `Direct3D 8/9/10/11/12`, `OpenGL`, `Vulkan`, and Unreal Engine `*-Shipping.exe` subfolders), extracts `ReShade32.dll` or `ReShade64.dll` from the latest official ReShade Add-on release, renames it to the required hook DLL, bundles `d3dcompiler_47.dll`, generates `ReShade.ini`, and prints the ready-to-copy `WINEDLLOVERRIDES` or `ENABLE_VK_LAYER_reshade=1` launch command.
@@ -40,17 +40,17 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
 - <img src="https://img.shields.io/badge/FIND-d97706?style=flat-square" alt="FIND" /> Legacy alias migration, commit history fallback, and GitHub search: Maps renamed shaders (such as `qUINT_mxao.fx` to `iMMERSE_MXAO.fx`) into `<Preset>_migrated.ini`, restores compatible historical commits when INI sliders mismatch, and searches GitHub for unlisted or renamed shaders.
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/installation-and-quick-start-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/installation-and-quick-start-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/installation-and-quick-start-ipad.svg" />
-  <img src="docs/readme/banners/installation-and-quick-start.svg" width="100%" alt="Installation and Quick Start" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/installation-and-quick-start-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/installation-and-quick-start-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/installation-and-quick-start-ipad.svg?v=2" />
+  <img src="docs/readme/banners/installation-and-quick-start.svg?v=2" width="100%" alt="Installation and Quick Start" />
 </picture>
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/sub-1-run-or-install-the-binary-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/sub-1-run-or-install-the-binary-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/sub-1-run-or-install-the-binary-ipad.svg" />
-  <img src="docs/readme/banners/sub-1-run-or-install-the-binary.svg" width="100%" alt="1. Run or Install the Binary" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/sub-1-run-or-install-the-binary-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/sub-1-run-or-install-the-binary-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/sub-1-run-or-install-the-binary-ipad.svg?v=2" />
+  <img src="docs/readme/banners/sub-1-run-or-install-the-binary.svg?v=2" width="100%" alt="1. Run or Install the Binary" />
 </picture>
 
     sha256sum -c shadesync-linux-x86_64.sha256
@@ -63,10 +63,10 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
     ./shadesync-linux-x86_64 --install
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/sub-2-sync-or-remove-reshade-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/sub-2-sync-or-remove-reshade-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/sub-2-sync-or-remove-reshade-ipad.svg" />
-  <img src="docs/readme/banners/sub-2-sync-or-remove-reshade.svg" width="100%" alt="2. Sync or Remove ReShade" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/sub-2-sync-or-remove-reshade-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/sub-2-sync-or-remove-reshade-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/sub-2-sync-or-remove-reshade-ipad.svg?v=2" />
+  <img src="docs/readme/banners/sub-2-sync-or-remove-reshade.svg?v=2" width="100%" alt="2. Sync or Remove ReShade" />
 </picture>
 
 1. Open ShadeSync from your application menu or terminal.
@@ -75,10 +75,10 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
 4. Copy the displayed `WINEDLLOVERRIDES="..." %command%` (or `ENABLE_VK_LAYER_reshade=1 ...` for Vulkan) string into Steam (Game Properties -> Launch Options) or Lutris.
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/cli-usage-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/cli-usage-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/cli-usage-ipad.svg" />
-  <img src="docs/readme/banners/cli-usage.svg" width="100%" alt="CLI Usage" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/cli-usage-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/cli-usage-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/cli-usage-ipad.svg?v=2" />
+  <img src="docs/readme/banners/cli-usage.svg?v=2" width="100%" alt="CLI Usage" />
 </picture>
 
     # Analyze Game.exe, install ReShade Add-on DLL + d3dcompiler_47.dll, and sync all .ini presets
@@ -104,27 +104,27 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
     shadesync --uninstall
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/building-from-source-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/building-from-source-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/building-from-source-ipad.svg" />
-  <img src="docs/readme/banners/building-from-source.svg" width="100%" alt="Building from Source" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/building-from-source-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/building-from-source-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/building-from-source-ipad.svg?v=2" />
+  <img src="docs/readme/banners/building-from-source.svg?v=2" width="100%" alt="Building from Source" />
 </picture>
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/sub-prerequisites-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/sub-prerequisites-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/sub-prerequisites-ipad.svg" />
-  <img src="docs/readme/banners/sub-prerequisites.svg" width="100%" alt="Prerequisites" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/sub-prerequisites-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/sub-prerequisites-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/sub-prerequisites-ipad.svg?v=2" />
+  <img src="docs/readme/banners/sub-prerequisites.svg?v=2" width="100%" alt="Prerequisites" />
 </picture>
 
 - Rust toolchain (`rustc` and `cargo` 1.75+)
 - Standard Linux C linker and OpenGL/Wayland/X11 development headers (`libxkbcommon`, `libwayland`, `libGL`)
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/sub-build-commands-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/sub-build-commands-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/sub-build-commands-ipad.svg" />
-  <img src="docs/readme/banners/sub-build-commands.svg" width="100%" alt="Build Commands" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/sub-build-commands-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/sub-build-commands-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/sub-build-commands-ipad.svg?v=2" />
+  <img src="docs/readme/banners/sub-build-commands.svg?v=2" width="100%" alt="Build Commands" />
 </picture>
 
     chmod +x build.sh
@@ -139,10 +139,10 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
     ./build.sh --clean
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/project-structure-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/project-structure-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/project-structure-ipad.svg" />
-  <img src="docs/readme/banners/project-structure.svg" width="100%" alt="Project Structure" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/project-structure-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/project-structure-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/project-structure-ipad.svg?v=2" />
+  <img src="docs/readme/banners/project-structure.svg?v=2" width="100%" alt="Project Structure" />
 </picture>
 
     shadesync/
@@ -171,10 +171,10 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
             └── settings_tab.rs  # Auto/Light/Dark pills, menu installer, GitHub token & repo list
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/credits-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/credits-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/credits-ipad.svg" />
-  <img src="docs/readme/banners/credits.svg" width="100%" alt="Credits" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/credits-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/credits-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/credits-ipad.svg?v=2" />
+  <img src="docs/readme/banners/credits.svg?v=2" width="100%" alt="Credits" />
 </picture>
 
 ShadeSync fetches upstream shaders directly from their official GitHub repositories and official ReShade Add-on binaries from [reshade.me](https://reshade.me). Full credit goes to crosire and all shader authors:
@@ -187,19 +187,19 @@ ShadeSync fetches upstream shaders directly from their official GitHub repositor
 Typography uses Inter by Rasmus Andersson and JetBrains Mono by JetBrains under the SIL Open Font License 1.1.
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/license-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/license-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/license-ipad.svg" />
-  <img src="docs/readme/banners/license.svg" width="100%" alt="License" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/license-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/license-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/license-ipad.svg?v=2" />
+  <img src="docs/readme/banners/license.svg?v=2" width="100%" alt="License" />
 </picture>
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
 <picture>
-  <source media="(max-width: 480px)" srcset="docs/readme/banners/disclaimer-mobile.svg" />
-  <source media="(max-width: 768px)" srcset="docs/readme/banners/disclaimer-tablet.svg" />
-  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/disclaimer-ipad.svg" />
-  <img src="docs/readme/banners/disclaimer.svg" width="100%" alt="Disclaimer" />
+  <source media="(max-width: 480px)" srcset="docs/readme/banners/disclaimer-mobile.svg?v=2" />
+  <source media="(max-width: 768px)" srcset="docs/readme/banners/disclaimer-tablet.svg?v=2" />
+  <source media="(max-width: 1366px), (hover: none) and (pointer: coarse)" srcset="docs/readme/banners/disclaimer-ipad.svg?v=2" />
+  <img src="docs/readme/banners/disclaimer.svg?v=2" width="100%" alt="Disclaimer" />
 </picture>
 
 > AI-Generated Code Notice: This project—including its Rust backend, `egui` / `eframe` desktop user interface, CLI implementation, build script, vector SVG icon, and documentation—was created with the assistance of Artificial Intelligence. While tested for functionality and safety, users should review the source code before running it in critical environments. This is an independent community tool and is not affiliated with, endorsed by, or maintained by crosire or the official ReShade project.
