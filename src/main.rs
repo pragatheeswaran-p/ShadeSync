@@ -18,7 +18,7 @@ use std::process::ExitCode;
 use ui::{ShadeSyncApp, SplashApp};
 
 fn create_app_icon() -> Option<IconData> {
-    let (rgba, width, height) = ui::theme::render_best_icon_rgba(ICON_SVG, 64);
+    let (rgba, width, height) = ui::theme::render_best_icon_rgba(ICON_SVG, 128);
     Some(IconData { rgba, width, height })
 }
 

@@ -153,7 +153,7 @@ impl SplashApp {
         let settings = load_settings();
         configure_fonts_and_style(&cc.egui_ctx);
         apply_visuals(&cc.egui_ctx, settings.theme);
-        let icon_texture = load_best_icon_texture(&cc.egui_ctx, ICON_SVG, 64);
+        let icon_texture = load_best_icon_texture(&cc.egui_ctx, ICON_SVG, 256);
         Self {
             until: Instant::now() + Duration::from_millis(650),
             icon_texture,
@@ -229,7 +229,7 @@ impl ShadeSyncApp {
         let settings = load_settings();
         configure_fonts_and_style(&cc.egui_ctx);
         apply_visuals(&cc.egui_ctx, settings.theme);
-        let icon_texture = load_best_icon_texture(&cc.egui_ctx, ICON_SVG, 64);
+        let icon_texture = load_best_icon_texture(&cc.egui_ctx, ICON_SVG, 256);
 
         let default_out = std::env::current_dir()
             .unwrap_or_default()
