@@ -112,7 +112,7 @@ pub fn render_fetcher_tab(
         ui.painter().text(
             drop_rect.center(),
             egui::Align2::CENTER_CENTER,
-            "Drag & drop your Game .exe or ReShade .ini file here, or browse below",
+            "Drag & drop your Game .exe or ReShade preset .ini file anywhere in this window, or browse below",
             egui::FontId::proportional(13.0),
             pal.muted,
         );

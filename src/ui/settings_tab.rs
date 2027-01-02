@@ -76,6 +76,7 @@ fn render_segmented_theme(ui: &mut egui::Ui, ctx: &egui::Context, pal: &Palette,
         });
 }
 
+
 pub fn render_settings_tab(
     ui: &mut egui::Ui,
     ctx: &egui::Context,
@@ -237,8 +238,12 @@ pub fn render_settings_tab(
                             let row_w = ui.available_width();
                             let (row_rect, resp) =
                                 ui.allocate_exact_size(Vec2::new(row_w, 30.0), Sense::click());
-                            if resp.clicked() {
-                                state.selected_repo = Some(idx);
+                            if resp.clicked() && state.editing_repo.is_none() {
+                                state.selected_repo = if state.selected_repo == Some(idx) {
+                                    None
+                                } else {
+                                    Some(idx)
+                                };
                             }
                             if resp.double_clicked() {
                                 trigger_edit = Some(idx);
@@ -320,6 +325,7 @@ pub fn render_settings_tab(
             }
         }
 
+
         ui.horizontal(|ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
@@ -346,34 +352,32 @@ pub fn render_settings_tab(
                         save_settings(settings);
                         *status_text = "Restored default shader repository list.".into();
                     }
-                    let has_sel = state.selected_repo.is_some();
-                    if icon_button(
-                        ui,
-                        pal,
-                        Vec2::new(92.0, 32.0),
-                        BtnIcon::Trash,
-                        "Remove",
-                        BtnVariant::Danger,
-                        has_sel,
-                    ) {
-                        if let Some(idx) = state.selected_repo.take() {
+                    if let Some(idx) = state.selected_repo {
+                        if icon_button(
+                            ui,
+                            pal,
+                            Vec2::new(92.0, 32.0),
+                            BtnIcon::Trash,
+                            "Remove",
+                            BtnVariant::Danger,
+                            true,
+                        ) {
                             if idx < settings.repos.len() {
                                 let removed = settings.repos.remove(idx);
+                                state.selected_repo = None;
                                 save_settings(settings);
                                 *status_text = format!("Removed repository: {}", removed.label());
                             }
                         }
-                    }
-                    if icon_button(
-                        ui,
-                        pal,
-                        Vec2::new(76.0, 32.0),
-                        BtnIcon::File,
-                        "Edit",
-                        BtnVariant::Info,
-                        has_sel,
-                    ) {
-                        if let Some(idx) = state.selected_repo {
+                        if icon_button(
+                            ui,
+                            pal,
+                            Vec2::new(76.0, 32.0),
+                            BtnIcon::File,
+                            "Edit",
+                            BtnVariant::Info,
+                            true,
+                        ) {
                             if let Some(r) = settings.repos.get(idx) {
                                 state.editing_repo = Some(idx);
                                 state.repo_input = r.label();
@@ -444,3 +448,4 @@ pub fn render_settings_tab(
         });
     });
 }
+

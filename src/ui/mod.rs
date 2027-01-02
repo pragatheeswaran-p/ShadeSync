@@ -14,6 +14,7 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
     thread,
+    time::{Duration, Instant},
 };
 use theme::{apply_visuals, configure_fonts_and_style, load_best_icon_texture, Palette};
 
@@ -142,6 +143,68 @@ fn draw_window_button(ui: &mut egui::Ui, pal: &Palette, kind: WinBtnKind, is_max
     resp.clicked()
 }
 
+pub struct SplashApp {
+    until: Instant,
+    icon_texture: egui::TextureHandle,
+}
+
+impl SplashApp {
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        let settings = load_settings();
+        configure_fonts_and_style(&cc.egui_ctx);
+        apply_visuals(&cc.egui_ctx, settings.theme);
+        let icon_texture = load_best_icon_texture(&cc.egui_ctx, ICON_SVG, 64);
+        Self {
+            until: Instant::now() + Duration::from_millis(650),
+            icon_texture,
+        }
+    }
+}
+
+impl eframe::App for SplashApp {
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        [0.0, 0.0, 0.0, 0.0]
+    }
+
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if Instant::now() >= self.until {
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+            return;
+        }
+        ctx.request_repaint_after(Duration::from_millis(32));
+        let pal = Palette::from_dark(ctx.style().visuals.dark_mode);
+        let screen = ctx.screen_rect().shrink(1.0);
+
+        egui::CentralPanel::default()
+            .frame(egui::Frame::none().fill(Color32::TRANSPARENT).inner_margin(Margin::same(18.0)))
+            .show(ctx, |ui| {
+                ui.painter().rect(
+                    screen,
+                    Rounding::same(14.0),
+                    pal.surface,
+                    Stroke::new(1.0_f32, pal.border),
+                );
+                ui.vertical_centered(|ui| {
+                    ui.add_space(10.0);
+                    ui.image((self.icon_texture.id(), Vec2::splat(92.0)));
+                    ui.add_space(10.0);
+                    ui.label(
+                        RichText::new("ShadeSync")
+                            .size(18.0)
+                            .family(theme::bold_family())
+                            .color(pal.text),
+                    );
+                    ui.add_space(2.0);
+                    ui.label(
+                        RichText::new("Initializing ReShade & shader resolver...")
+                            .size(12.5)
+                            .color(pal.muted),
+                    );
+                });
+            });
+    }
+}
+
 #[derive(PartialEq, Eq, Clone, Copy)]
 enum Tab {
     Sync,
@@ -204,7 +267,7 @@ impl ShadeSyncApp {
                 show_token: false,
                 installed: is_app_installed(),
             },
-            status_text: "Ready — select or drop a game .exe or ReShade .ini preset to begin.".into(),
+            status_text: "Ready — select or drop a game .exe or ReShade preset .ini preset to begin.".into(),
             analysis_done: Arc::new(Mutex::new(None)),
             progress_done: Arc::new(Mutex::new(None)),
             icon_texture,

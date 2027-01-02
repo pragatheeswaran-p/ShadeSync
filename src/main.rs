@@ -15,7 +15,7 @@ use installer::{ensure_runtime_desktop_icon, install_app, uninstall_app, ICON_SV
 use reshade_dll::{remove_reshade_from_target, resolve_game_binary_and_dir};
 use std::path::PathBuf;
 use std::process::ExitCode;
-use ui::ShadeSyncApp;
+use ui::{ShadeSyncApp, SplashApp};
 
 fn create_app_icon() -> Option<IconData> {
     let (rgba, width, height) = ui::theme::render_best_icon_rgba(ICON_SVG, 64);
@@ -166,14 +166,39 @@ fn main() -> ExitCode {
     }
 
     ensure_runtime_desktop_icon();
+    let app_icon = create_app_icon();
+
+    let mut splash_vp = ViewportBuilder::default()
+        .with_inner_size(Vec2::new(340.0, 210.0))
+        .with_decorations(false)
+        .with_transparent(true)
+        .with_always_on_top()
+        .with_app_id("shadesync");
+    if let Some(ref icon) = app_icon {
+        splash_vp = splash_vp.with_icon(icon.clone());
+    }
+
+    let splash_opts = eframe::NativeOptions {
+        viewport: splash_vp,
+        centered: true,
+        depth_buffer: 0,
+        stencil_buffer: 0,
+        ..Default::default()
+    };
+
+    let _ = eframe::run_native(
+        "ShadeSync",
+        splash_opts,
+        Box::new(|cc| Ok(Box::new(SplashApp::new(cc)))),
+    );
+
     let mut viewport = ViewportBuilder::default()
         .with_inner_size(Vec2::new(880.0, 650.0))
         .with_min_inner_size(Vec2::new(760.0, 560.0))
         .with_decorations(false)
         .with_transparent(true)
         .with_app_id("shadesync");
-
-    if let Some(icon) = create_app_icon() {
+    if let Some(icon) = app_icon {
         viewport = viewport.with_icon(icon);
     }
 
