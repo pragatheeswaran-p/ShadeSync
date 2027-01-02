@@ -1,24 +1,24 @@
 <p>
-  <img src="assets/header.svg" width="100%" alt="ShadeSync" />
+  <img src="docs/readme/header.svg" width="100%" alt="ShadeSync" />
 </p>
 
 ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.ini`), installs the matching official ReShade Add-on DLL (`dxgi.dll`, `d3d9.dll`, `d3d8.dll`, `opengl32.dll`, or `ReShade64.dll`/`ReShade32.dll` for Vulkan) alongside `d3dcompiler_47.dll`, resolves and syncs only the exact shaders (`.fx`), headers (`.fxh`), and textures required across all `.ini` presets in the game directory, and outputs the ready-to-copy Steam or Lutris launch option.
 
-<p><img src="assets/banners/screenshots.svg" width="100%" alt="Screenshots" /></p>
+<p><img src="docs/readme/banners/screenshots.svg" width="100%" alt="Screenshots" /></p>
 
 <div style="background-color: rgba(128, 128, 128, 0.08); border: 1px solid rgba(128, 128, 128, 0.25); border-radius: 12px; padding: 14px; margin-bottom: 18px; text-align: center;">
   <div style="margin-bottom: 10px;">
-    <img src="screenshots/ShadeSync_01.png" width="48%" alt="ShadeSync Screenshot 1" style="border-radius: 8px; margin-right: 1%;" />
-    <img src="screenshots/ShadeSync_02.png" width="48%" alt="ShadeSync Screenshot 2" style="border-radius: 8px; margin-left: 1%;" />
+    <img src="docs/readme/screenshots/ShadeSync_01.png" width="48%" alt="ShadeSync Screenshot 1" style="border-radius: 8px; margin-right: 1%;" />
+    <img src="docs/readme/screenshots/ShadeSync_02.png" width="48%" alt="ShadeSync Screenshot 2" style="border-radius: 8px; margin-left: 1%;" />
   </div>
   <div>
-    <img src="screenshots/ShadeSync_03.png" width="48%" alt="ShadeSync Screenshot 3" style="border-radius: 8px; margin-right: 1%;" />
-    <img src="screenshots/ShadeSync_04.png" width="48%" alt="ShadeSync Screenshot 4" style="border-radius: 8px; margin-left: 1%;" />
+    <img src="docs/readme/screenshots/ShadeSync_03.png" width="48%" alt="ShadeSync Screenshot 3" style="border-radius: 8px; margin-right: 1%;" />
+    <img src="docs/readme/screenshots/ShadeSync_04.png" width="48%" alt="ShadeSync Screenshot 4" style="border-radius: 8px; margin-left: 1%;" />
   </div>
 </div>
 <br />
 
-<p><img src="assets/banners/features.svg" width="100%" alt="Features" /></p>
+<p><img src="docs/readme/banners/features.svg" width="100%" alt="Features" /></p>
 
 - <img src="https://img.shields.io/badge/BIN-0ea5e9?style=flat-square" alt="BIN" /> Automatic game executable detection: Inspects the PE binary (<code>32-bit</code> vs <code>64-bit</code>, <code>Direct3D 8/9/10/11/12</code>, <code>OpenGL</code>, <code>Vulkan</code>, and Unreal Engine <code>*-Shipping.exe</code> subfolders), extracts <code>ReShade32.dll</code> or <code>ReShade64.dll</code> from the latest official ReShade Add-on release, renames it to the required hook DLL, bundles <code>d3dcompiler_47.dll</code>, generates <code>ReShade.ini</code>, and prints the ready-to-copy <code>WINEDLLOVERRIDES</code> or <code>ENABLE_VK_LAYER_reshade=1</code> launch command.
 - <img src="https://img.shields.io/badge/INI-0284c7?style=flat-square" alt="INI" /> Multi-preset directory sync and clean removal: Scans every <code>.ini</code> preset in the game binary's directory and populates a clean <code>reshade-shaders/</code> folder with only the required shaders and textures, or cleanly removes ReShade DLLs, <code>ReShade.ini</code>, logs, and <code>reshade-shaders/</code> while keeping original <code>.ini</code> presets intact.
@@ -26,9 +26,9 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
 - <img src="https://img.shields.io/badge/IDX-0ea5e9?style=flat-square" alt="IDX" /> Parallel repository indexing: Uses <code>rayon</code> to index 34 ReShade shader repositories concurrently in under a second, cached locally for 24 hours.
 - <img src="https://img.shields.io/badge/FIND-d97706?style=flat-square" alt="FIND" /> Legacy alias migration, commit history fallback, and GitHub search: Maps renamed shaders (such as <code>qUINT_mxao.fx</code> to <code>iMMERSE_MXAO.fx</code>) into <code>&lt;Preset&gt;_migrated.ini</code>, restores compatible historical commits when INI sliders mismatch, and searches GitHub for unlisted or renamed shaders.
 
-<p><img src="assets/banners/installation-and-quick-start.svg" width="100%" alt="Installation and Quick Start" /></p>
+<p><img src="docs/readme/banners/installation-and-quick-start.svg" width="100%" alt="Installation and Quick Start" /></p>
 
-<p><img src="assets/banners/sub-1-run-or-install-the-binary.svg" width="100%" alt="1. Run or Install the Binary" /></p>
+<p><img src="docs/readme/banners/sub-1-run-or-install-the-binary.svg" width="100%" alt="1. Run or Install the Binary" /></p>
 
     sha256sum -c shadesync-linux-x86_64.sha256
     chmod +x shadesync-linux-x86_64
@@ -39,14 +39,14 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
     # Optional: Install to ~/.local/bin/shadesync and add to your Linux Application Menu
     ./shadesync-linux-x86_64 --install
 
-<p><img src="assets/banners/sub-2-sync-or-remove-reshade.svg" width="100%" alt="2. Sync or Remove ReShade" /></p>
+<p><img src="docs/readme/banners/sub-2-sync-or-remove-reshade.svg" width="100%" alt="2. Sync or Remove ReShade" /></p>
 
 1. Open ShadeSync from your application menu or terminal.
 2. Drag and drop your game's <code>.exe</code> (or a preset <code>.ini</code>) anywhere in the window.
 3. Click Sync (or Remove ReShade to uninstall ReShade DLLs and synced shaders while keeping your presets).
 4. Copy the displayed <code>WINEDLLOVERRIDES="..." %command%</code> (or <code>ENABLE_VK_LAYER_reshade=1 ...</code> for Vulkan) string into Steam (Game Properties -> Launch Options) or Lutris.
 
-<p><img src="assets/banners/cli-usage.svg" width="100%" alt="CLI Usage" /></p>
+<p><img src="docs/readme/banners/cli-usage.svg" width="100%" alt="CLI Usage" /></p>
 
     # Analyze Game.exe, install ReShade Add-on DLL + d3dcompiler_47.dll, and sync all .ini presets
     shadesync /path/to/Game.exe
@@ -70,14 +70,14 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
     shadesync --install
     shadesync --uninstall
 
-<p><img src="assets/banners/building-from-source.svg" width="100%" alt="Building from Source" /></p>
+<p><img src="docs/readme/banners/building-from-source.svg" width="100%" alt="Building from Source" /></p>
 
-<p><img src="assets/banners/sub-prerequisites.svg" width="100%" alt="Prerequisites" /></p>
+<p><img src="docs/readme/banners/sub-prerequisites.svg" width="100%" alt="Prerequisites" /></p>
 
 - Rust toolchain (<code>rustc</code> and <code>cargo</code> 1.75+)
 - Standard Linux C linker and OpenGL/Wayland/X11 development headers (<code>libxkbcommon</code>, <code>libwayland</code>, <code>libGL</code>)
 
-<p><img src="assets/banners/sub-build-commands.svg" width="100%" alt="Build Commands" /></p>
+<p><img src="docs/readme/banners/sub-build-commands.svg" width="100%" alt="Build Commands" /></p>
 
     chmod +x build.sh
 
@@ -90,16 +90,17 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
     # Clean target/ and dist/
     ./build.sh --clean
 
-<p><img src="assets/banners/project-structure.svg" width="100%" alt="Project Structure" /></p>
+<p><img src="docs/readme/banners/project-structure.svg" width="100%" alt="Project Structure" /></p>
 
     shadesync/
     ├── Cargo.toml               # Rust dependencies & size-optimized LTO release profile
     ├── build.sh                 # Release build, SHA-256 checksum & install script
     ├── .gitignore               # Git ignore rules for target/, dist/ and local logs
     ├── README.md                # Project documentation
-    ├── screenshots/             # UI screenshots
+    ├── docs/
+    │   └── readme/              # README header card, SVG section banners & UI screenshots
     ├── assets/
-    │   ├── icon.svg             # Vector SVG application icon
+    │   ├── icon.svg             # Embedded vector SVG application icon
     │   └── fonts/               # Embedded Inter & JetBrains Mono static TTF fonts
     └── src/
         ├── main.rs              # CLI argument parser, splash screen & eframe viewport launcher
@@ -115,7 +116,7 @@ ShadeSync inspects your game's Windows executable (`.exe`) or ReShade preset (`.
             ├── fetcher_tab.rs   # Drag-and-drop card, EXE/INI picker, colored log & action bar
             └── settings_tab.rs  # Auto/Light/Dark pills, menu installer, GitHub token & repo list
 
-<p><img src="assets/banners/credits.svg" width="100%" alt="Credits" /></p>
+<p><img src="docs/readme/banners/credits.svg" width="100%" alt="Credits" /></p>
 
 ShadeSync fetches upstream shaders directly from their official GitHub repositories and official ReShade Add-on binaries from [reshade.me](https://reshade.me). Full credit goes to crosire and all shader authors:
 
@@ -126,10 +127,10 @@ ShadeSync fetches upstream shaders directly from their official GitHub repositor
 
 Typography uses Inter by Rasmus Andersson and JetBrains Mono by JetBrains under the SIL Open Font License 1.1.
 
-<p><img src="assets/banners/license.svg" width="100%" alt="License" /></p>
+<p><img src="docs/readme/banners/license.svg" width="100%" alt="License" /></p>
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
-<p><img src="assets/banners/disclaimer.svg" width="100%" alt="Disclaimer" /></p>
+<p><img src="docs/readme/banners/disclaimer.svg" width="100%" alt="Disclaimer" /></p>
 
 > AI-Generated Code Notice: This project—including its Rust backend, `egui` / `eframe` desktop user interface, CLI implementation, build script, vector SVG icon, and documentation—was created with the assistance of Artificial Intelligence. While tested for functionality and safety, users should review the source code before running it in critical environments. This is an independent community tool and is not affiliated with, endorsed by, or maintained by crosire or the official ReShade project.
